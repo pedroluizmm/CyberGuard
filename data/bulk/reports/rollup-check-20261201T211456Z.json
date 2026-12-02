@@ -1,0 +1,21 @@
+{
+ "started_at": "2026-12-01T21:13:14.528Z",
+ "apply": false,
+ "cassandra_canonical_export_seconds": 70.2,
+ "cassandra_lifecycle_counts": {
+  "active": 5000024,
+  "deleted": 26
+ },
+ "postgresql_aggregate_seconds": 31.2,
+ "truth_cells": 10101,
+ "truth_events": 5000024,
+ "counter_cells_before": 10080,
+ "counter_events_before": 4999989,
+ "delta_cells": 32,
+ "delta_events": 35,
+ "postgresql_events": 5000024,
+ "postgresql_equal_to_cassandra_truth": true,
+ "counters_equal_truth_after": false,
+ "counter_events_after": 4999989,
+ "seconds": 102.1
+}

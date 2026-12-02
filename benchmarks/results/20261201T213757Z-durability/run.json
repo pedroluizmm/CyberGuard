@@ -1,0 +1,228 @@
+{
+ "run_id": "20261201T213757Z-durability",
+ "suite": "durability",
+ "started_at": "2026-12-01T21:38:06.175Z",
+ "complete": true,
+ "campaign": "escala-arch",
+ "logical_events": 5000000,
+ "protocol": {
+  "warmup": 5,
+  "runs": 30,
+  "prewarm_passes": 0,
+  "order": "pares intercalados, ordem alternada",
+  "cache": "quente (aquecimento descartado; 1\u00aa observa\u00e7\u00e3o registrada)",
+  "http_ms": "cliente Python, perf_counter, conex\u00e3o keep-alive",
+  "db_ms": "Server-Timing da API: adaptador de armazenamento (driver + rede + banco + decodifica\u00e7\u00e3o)",
+  "api_build": "release",
+  "cassandra_read_concurrency": 32,
+  "postgres_synchronous_commit": "off",
+  "postgres_pool_size": 16
+ },
+ "environment": {
+  "host": {
+   "os": "Linux-7.3.6-arch1-1-x86_64-with-glibc2.44",
+   "python": "3.14.10",
+   "power": {}
+  },
+  "docker": {
+   "server_version": "29.10.1",
+   "vm_cpus": 12,
+   "vm_memory_gib": 15.46,
+   "os": "Arch Linux"
+  },
+  "dataset": {
+   "name": "cyberguard-bulk-v1",
+   "logical_events": 5000000,
+   "measured": {
+    "logical_events": 5000000,
+    "by_source": {
+     "postgresql": 5000000,
+     "cassandra": 5000000
+    },
+    "method": "soma dos pain\u00e9is semanais da janela 05/10\u201301/11 nos dois bancos (PG agrega, Cassandra l\u00ea o rollup)"
+   },
+   "alerts": 410557,
+   "manifest_profile": true,
+   "window": [
+    "2026-10-05",
+    "2026-11-01"
+   ]
+  },
+  "workload": null
+ },
+ "operations": [],
+ "writes": {
+  "window": [
+   "2002-01-07T00:00:00Z",
+   "2002-01-14T00:00:00Z"
+  ],
+  "runs": 10,
+  "warmup_runs": 2,
+  "events_per_run": 100,
+  "concurrency": 8,
+  "window_total_after_cleanup": {
+   "postgresql": 0,
+   "cassandra": 0
+  },
+  "ops": {
+   "create": {
+    "postgresql": {
+     "latency": {
+      "n": 1000,
+      "median": 2.768,
+      "p25": 2.2,
+      "p75": 3.583,
+      "p95": 5.141,
+      "min": 1.091,
+      "max": 9.14,
+      "mean": 2.999,
+      "stdev": 1.114
+     },
+     "throughput_ops_s": {
+      "n": 10,
+      "median": 2486.45,
+      "p25": 2267.525,
+      "p75": 2718.6,
+      "p95": 3133.12,
+      "min": 1873.9,
+      "max": 3173.8,
+      "mean": 2506.3,
+      "stdev": 428.665
+     },
+     "errors": 0
+    },
+    "cassandra": {
+     "latency": {
+      "n": 1000,
+      "median": 3.586,
+      "p25": 2.808,
+      "p75": 4.751,
+      "p95": 7.343,
+      "min": 1.784,
+      "max": 12.027,
+      "mean": 4.029,
+      "stdev": 1.657
+     },
+     "throughput_ops_s": {
+      "n": 10,
+      "median": 1983.85,
+      "p25": 1573.325,
+      "p75": 2310.675,
+      "p95": 2622.385,
+      "min": 1319.7,
+      "max": 2629.9,
+      "mean": 1965.7,
+      "stdev": 491.68
+     },
+     "errors": 0
+    }
+   },
+   "update": {
+    "postgresql": {
+     "latency": {
+      "n": 1000,
+      "median": 2.119,
+      "p25": 1.665,
+      "p75": 2.78,
+      "p95": 4.022,
+      "min": 0.889,
+      "max": 6.972,
+      "mean": 2.329,
+      "stdev": 0.901
+     },
+     "throughput_ops_s": {
+      "n": 10,
+      "median": 3285.35,
+      "p25": 2651.975,
+      "p75": 3714.575,
+      "p95": 3870.745,
+      "min": 2501.7,
+      "max": 3949.9,
+      "mean": 3201.71,
+      "stdev": 567.428
+     },
+     "errors": 0
+    },
+    "cassandra": {
+     "latency": {
+      "n": 1000,
+      "median": 2.2,
+      "p25": 1.756,
+      "p75": 2.838,
+      "p95": 4.339,
+      "min": 0.812,
+      "max": 8.228,
+      "mean": 2.419,
+      "stdev": 0.971
+     },
+     "throughput_ops_s": {
+      "n": 10,
+      "median": 3047.2,
+      "p25": 2495.9,
+      "p75": 3597.2,
+      "p95": 3787.02,
+      "min": 2219.6,
+      "max": 3848.4,
+      "mean": 3049.44,
+      "stdev": 600.648
+     },
+     "errors": 0
+    }
+   },
+   "delete": {
+    "postgresql": {
+     "latency": {
+      "n": 1000,
+      "median": 1.559,
+      "p25": 1.204,
+      "p75": 2.08,
+      "p95": 3.294,
+      "min": 0.614,
+      "max": 6.544,
+      "mean": 1.746,
+      "stdev": 0.771
+     },
+     "throughput_ops_s": {
+      "n": 10,
+      "median": 4252.3,
+      "p25": 3580.45,
+      "p75": 4991.725,
+      "p95": 5335.11,
+      "min": 3080.4,
+      "max": 5351.4,
+      "mean": 4244.27,
+      "stdev": 846.667
+     },
+     "errors": 0
+    },
+    "cassandra": {
+     "latency": {
+      "n": 1000,
+      "median": 2.674,
+      "p25": 2.209,
+      "p75": 3.317,
+      "p95": 4.661,
+      "min": 1.537,
+      "max": 10.009,
+      "mean": 2.884,
+      "stdev": 0.99
+     },
+     "throughput_ops_s": {
+      "n": 10,
+      "median": 2641.55,
+      "p25": 2296.5,
+      "p75": 2993.8,
+      "p95": 3266.435,
+      "min": 1867.1,
+      "max": 3387.8,
+      "mean": 2643.98,
+      "stdev": 486.151
+     },
+     "errors": 0
+    }
+   }
+  }
+ },
+ "seconds": 2.7,
+ "finished_at": "2026-12-01T21:38:08.902Z"
+}

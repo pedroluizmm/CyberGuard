@@ -1,0 +1,63 @@
+{
+ "kind": "initial_load_via_api",
+ "dataset": "cyberguard-bulk-v1",
+ "seed": 20261109,
+ "source": "postgresql",
+ "target_events": 20000000,
+ "manifest_events": 20000000,
+ "run_id": "20261201T214410Z",
+ "finished_at_utc": "2026-12-02T17:03:05.336Z",
+ "chunks_in_target": 20000,
+ "chunks_skipped_from_checkpoint": 5000,
+ "chunks_completed_this_run": 12409,
+ "checkpoint_completed_events": 17409000,
+ "events_acknowledged_this_run": 12409000,
+ "created": 12408984,
+ "reused": 16,
+ "retried_events": 16,
+ "extra_attempts": 31,
+ "uncertain": 0,
+ "wall_seconds": 69534.45,
+ "events_per_second": 178.5,
+ "workers": 16,
+ "chunks_in_flight": 2,
+ "max_attempts": 6,
+ "ignore_checkpoint": false,
+ "api_build": "release",
+ "resources": {
+  "samples": 5758,
+  "interval_seconds": 10.0,
+  "containers": {
+   "cyberguard-api": {
+    "max_cpu_percent": 118.2,
+    "avg_cpu_percent": 13.3,
+    "max_mem_mib": 15.4,
+    "mem_limit_mib": 15831.0
+   },
+   "cyberguard-postgresql-1": {
+    "max_cpu_percent": 148.4,
+    "avg_cpu_percent": 13.5,
+    "max_mem_mib": 2046.0,
+    "mem_limit_mib": 2048.0
+   },
+   "cyberguard-cassandra-1": {
+    "max_cpu_percent": 656.0,
+    "avg_cpu_percent": 61.3,
+    "max_mem_mib": 3997.7,
+    "mem_limit_mib": 5120.0
+   }
+  },
+  "host_min_available_mib": null,
+  "note": "docker stats CPU% is relative to one vCPU (100% = one core)."
+ },
+ "stopped": true,
+ "interrupted": true,
+ "reasons": [
+  "stop file present (STOP); stopped cleanly at a chunk boundary"
+ ],
+ "notes": [
+  "Includes HTTP, validation, PostgreSQL transaction or Cassandra LWT+batch+reads per event.",
+  "Durability differs: PostgreSQL synchronous_commit=on; Cassandra commitlog_sync=periodic (10s).",
+  "Initial load via API, not a comparative benchmark."
+ ]
+}
