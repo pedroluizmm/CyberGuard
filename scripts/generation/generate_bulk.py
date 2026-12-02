@@ -72,7 +72,7 @@ def build(seed: int, count: int) -> tuple[dict, float]:
         chunk_hashes.append(chunk_hash)
         for e in events:
             digest.update(bulk.canonical_line(e))
-            ids.add(e["event_id"])
+            ids.add(int(e["event_id"].replace("-", ""), 16))
             c = counters
             c["category"][e["category"]] += 1
             c["event_type"][f"{e['category']}/{e['event_type']}"] += 1
@@ -109,28 +109,35 @@ def build(seed: int, count: int) -> tuple[dict, float]:
 
 
 def check_prefix(manifest: dict) -> str:
-    """A larger manifest must contain the original 1M manifest unchanged (profiles are prefixes)."""
-    base_path = bulk.manifest_path(bulk.BASE_PROFILE)
-    if manifest["logical_events"] <= bulk.BASE_PROFILE or not base_path.exists():
+    """A larger manifest must contain every smaller existing manifest unchanged (profiles are prefixes)."""
+    count = manifest["logical_events"]
+    checked = []
+    for path in sorted(BULK_DIR.glob(f"{bulk.DATASET}.manifest*.json")):
+        base = json.loads(path.read_text(encoding="utf-8"))
+        n = base.get("logical_events", 0)
+        if base.get("dataset") != bulk.DATASET or n >= count:
+            continue
+        chunks = n // bulk.CHUNK_SIZE
+        same = (manifest["chunk_sha256"][:chunks] == base["chunk_sha256"]
+                and all(manifest["profiles"][k] == v for k, v in base["profiles"].items())
+                and manifest["world"] == base["world"] and manifest["seed"] == base["seed"])
+        if not same:
+            raise SystemExit(f"FAIL: the first {n} events differ from {path.name}")
+        checked.append((n, path.name))
+    if not checked:
         return "not applicable"
-    base = json.loads(base_path.read_text(encoding="utf-8"))
-    chunks = bulk.BASE_PROFILE // bulk.CHUNK_SIZE
-    same = (manifest["chunk_sha256"][:chunks] == base["chunk_sha256"]
-            and all(manifest["profiles"][k] == v for k, v in base["profiles"].items())
-            and manifest["world"] == base["world"] and manifest["seed"] == base["seed"])
-    if not same:
-        raise SystemExit(f"FAIL: the first {bulk.BASE_PROFILE} events differ from {base_path.name}")
-    return f"first {bulk.BASE_PROFILE} events identical to {base_path.name} (chunks, profiles, world)"
+    names = ", ".join(name for _, name in sorted(checked))
+    return f"prefixes identical to {names} (chunks, profiles, world)"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--count", type=int, default=bulk.BASE_PROFILE,
-                        help="logical events (multiple of 1000, at most 5 000 000)")
+                        help=f"logical events (multiple of 1000, at most {bulk.MAX_EVENTS})")
     parser.add_argument("--seed", type=int, default=bulk.DEFAULT_SEED)
     args = parser.parse_args()
     if not (bulk.CHUNK_SIZE <= args.count <= bulk.MAX_EVENTS) or args.count % bulk.CHUNK_SIZE:
-        raise SystemExit("--count must be a multiple of 1000 between 1000 and 5000000")
+        raise SystemExit(f"--count must be a multiple of 1000 between 1000 and {bulk.MAX_EVENTS}")
     manifest, seconds = build(args.seed, args.count)
     prefix = check_prefix(manifest)
     data = (json.dumps(manifest, indent=1, sort_keys=False) + "\n").encode("utf-8")

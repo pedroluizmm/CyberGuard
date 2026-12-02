@@ -1,0 +1,178 @@
+{
+ "captured_at": "2026-12-01T21:36:02.239Z",
+ "suite": "main",
+ "campaign": "escala-arch",
+ "host": {
+  "os": "Linux-7.3.6-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10",
+  "power": {}
+ },
+ "git": {
+  "commit": "a9a5a3780b5dfd22119072180e4e1c54231a5ad2",
+  "dirty_files": 22
+ },
+ "docker": {
+  "server_version": "29.10.1",
+  "vm_cpus": 12,
+  "vm_memory_gib": 15.46,
+  "os": "Arch Linux"
+ },
+ "containers": {
+  "cyberguard-postgresql-1": {
+   "image": "postgres:17.11-bookworm",
+   "mem_limit_gib": 2.0,
+   "cpu_limit": null
+  },
+  "cyberguard-cassandra-1": {
+   "image": "cassandra:5.0.9",
+   "mem_limit_gib": 5.0,
+   "cpu_limit": null
+  },
+  "cyberguard-api": {
+   "image": "rust:1.99.1-slim-bookworm",
+   "mem_limit_gib": null,
+   "cpu_limit": null
+  }
+ },
+ "container_usage_at_start": [
+  "cyberguard-api|0.02%|8.152MiB / 15.46GiB",
+  "cyberguard-postgresql-1|0.00%|618.1MiB / 2GiB",
+  "cyberguard-cassandra-1|0.64%|2.077GiB / 5GiB"
+ ],
+ "api": {
+  "health": {
+   "status": "ok",
+   "service": "cyberguard-api",
+   "version": "0.1.0",
+   "build": "release"
+  },
+  "runtime": {
+   "build": "release",
+   "cassandra_read_concurrency": 32,
+   "postgres_synchronous_commit": "on",
+   "postgres_pool_size": 16
+  }
+ },
+ "postgresql": {
+  "version": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "settings": {
+   "effective_cache_size": "4GB",
+   "fsync": "on",
+   "jit": "on",
+   "maintenance_work_mem": "64MB",
+   "max_connections": "100",
+   "max_parallel_workers_per_gather": "2",
+   "random_page_cost": "4",
+   "shared_buffers": "512MB",
+   "synchronous_commit": "on",
+   "wal_level": "replica",
+   "work_mem": "4MB"
+  },
+  "indexes": [
+   "CREATE INDEX events_alert_severity_time_idx ON public.events USING btree (severity, occurred_at DESC, event_id DESC) WHERE (category = 'alert'::text)",
+   "CREATE INDEX events_device_time_idx ON public.events USING btree (device_id, occurred_at DESC, event_id DESC)",
+   "CREATE INDEX events_ip_time_idx ON public.events USING btree (source_ip, occurred_at DESC, event_id DESC)",
+   "CREATE UNIQUE INDEX events_pkey ON public.events USING btree (event_id)",
+   "CREATE INDEX events_time_cover_idx ON public.events USING btree (occurred_at) INCLUDE (category, severity)"
+  ],
+  "events_rows": 5000024,
+  "events_total_bytes": 3547152384,
+  "events_heap_bytes": 2304507904,
+  "events_index_bytes": 1241972736,
+  "index_bytes": {
+   "events_pkey": 201228288,
+   "events_device_time_idx": 372310016,
+   "events_ip_time_idx": 359858176,
+   "events_alert_severity_time_idx": 26550272,
+   "events_time_cover_idx": 282025984
+  },
+  "wal_bytes": 1073741824,
+  "database_bytes": 4016821939,
+  "last_vacuum": "2026-12-01T21:30:57.2434+00:00"
+ },
+ "cassandra": {
+  "version": "5.0.9",
+  "settings": {
+   "commitlog_sync": "periodic",
+   "commitlog_sync_period": "10000ms",
+   "concurrent_reads": "32",
+   "concurrent_writes": "32",
+   "file_cache_size": "512MiB",
+   "key_cache_size": "100MiB",
+   "memtable_heap_space": "512MiB",
+   "row_cache_size": "0MiB"
+  },
+  "compaction": {
+   "alerts_by_severity_day": "org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy",
+   "event_counts_by_day": "org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy",
+   "events_by_device_day": "org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy",
+   "events_by_id": "org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy",
+   "events_by_ip_day": "org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy"
+  },
+  "tables": {
+   "alerts_by_severity_day": {
+    "SSTable count": "1",
+    "Space used (live)": "12024941",
+    "Number of partitions (estimate)": "146",
+    "Compacted partition maximum bytes": "263210"
+   },
+   "event_counts_by_day": {
+    "SSTable count": "3",
+    "Space used (live)": "682061",
+    "Number of partitions (estimate)": "40",
+    "Compacted partition maximum bytes": "24601"
+   },
+   "events_by_device_day": {
+    "SSTable count": "4",
+    "Space used (live)": "146603335",
+    "Number of partitions (estimate)": "11024",
+    "Compacted partition maximum bytes": "785939"
+   },
+   "events_by_id": {
+    "SSTable count": "7",
+    "Space used (live)": "1317677146",
+    "Number of partitions (estimate)": "5024659",
+    "Compacted partition maximum bytes": "770"
+   },
+   "events_by_ip_day": {
+    "SSTable count": "4",
+    "Space used (live)": "173026950",
+    "Number of partitions (estimate)": "271669",
+    "Compacted partition maximum bytes": "785939"
+   }
+  },
+  "du_bytes": {
+   "/var/lib/cassandra/data/cyberguard": 1650014433,
+   "/var/lib/cassandra/data/system": 505121772,
+   "/var/lib/cassandra/commitlog": 67108864
+  }
+ },
+ "dataset": {
+  "name": "cyberguard-bulk-v1",
+  "logical_events": 5000000,
+  "measured": {
+   "logical_events": 5000000,
+   "by_source": {
+    "postgresql": 5000000,
+    "cassandra": 5000000
+   },
+   "method": "soma dos pain\u00e9is semanais da janela 05/10\u201301/11 nos dois bancos (PG agrega, Cassandra l\u00ea o rollup)"
+  },
+  "alerts": 410557,
+  "manifest_profile": true,
+  "window": [
+   "2026-10-05",
+   "2026-11-01"
+  ]
+ },
+ "workload": {
+  "q1_device_hot_page": 67624,
+  "q1_device_hot_10pages": 67624,
+  "q1_device_cold_page": 317,
+  "q2_ip_hot_page": 57694,
+  "q3_alerts_page": 12285,
+  "overview_7d": 1224610,
+  "overview_1d": 241493,
+  "overview_7d_alerts": 98997
+ }
+}

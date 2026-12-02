@@ -4,7 +4,7 @@
   import DatasetCheck from './DatasetCheck.svelte'
   import Icon from './Icon.svelte'
   import ScaleComparison from './ScaleComparison.svelte'
-  import { ApiError, getBenchmarks, type BenchmarkSummary, type RunSet } from './api'
+  import { ApiError, getBenchmarks, type BenchmarkSummary, type Campaign, type RunSet } from './api'
   import { fmtEvents, fmtUtc } from './format'
 
   // Recorded results only (benchmarks/results/summary.json via the API). Live measurements live in
@@ -25,10 +25,11 @@
   }
   onMount(load)
 
-  type Scenario = { id: string; group: string; label: string; caption: string; set?: RunSet }
-  const campaign = $derived(summary?.campaigns?.escala ?? null)
-  const sizes = $derived(campaign?.sizes ?? [])
-  const largest = $derived(sizes.length ? sizes[sizes.length - 1].logical_events : 0)
+  type Scenario = { id: string; group: string; label: string; caption: string; set?: RunSet; campaign?: Campaign }
+  const orderedCampaigns = $derived.by<[string, Campaign][]>(() => {
+    const entries = Object.entries(summary?.campaigns ?? {}).filter(([, c]) => c.sizes.length > 0)
+    return entries.sort(([a], [b]) => (a === 'escala' ? -1 : b === 'escala' ? 1 : a.localeCompare(b)))
+  })
   const day = (iso: string | undefined) => (iso ? fmtUtc(iso).slice(0, 5) : '—')
   const scenarios = $derived.by<Scenario[]>(() => {
     if (!summary) return []
@@ -36,16 +37,34 @@
       id: 'historico', group: 'Histórico', label: `${fmtEvents(Number(summary.main.environment?.dataset?.logical_events ?? 1_000_000))} · ${day(summary.main.finished_at)}`,
       caption: 'Execuções originais da Task 04 (E1–E6, N+1 e durabilidade), preservadas sem alteração.', set: summary,
     }]
-    for (const s of sizes) {
-      out.push({
-        id: `escala-${s.logical_events}`, group: 'Campanha de escala', label: `${fmtEvents(s.logical_events)} · ${day(s.main.finished_at)}`,
-        caption: s.logical_events === sizes[0].logical_events
-          ? 'Baseline da campanha, medido antes da ampliação, com o mesmo código e protocolo dos volumes maiores.'
-          : s.logical_events === largest ? 'Maior volume carregado e validado nos dois bancos.' : 'Marco intermediário da ampliação.',
-        set: s,
-      })
+    for (const [name, camp] of orderedCampaigns) {
+      const sizes = camp.sizes
+      const largest = sizes[sizes.length - 1].logical_events
+      const isPrimary = name === 'escala'
+      const group = isPrimary ? 'Campanha de escala' : `Campanha ${name}`
+      for (const s of sizes) {
+        const caption = isPrimary
+          ? (s.logical_events === sizes[0].logical_events
+            ? 'Baseline da campanha, medido antes da ampliação, com o mesmo código e protocolo dos volumes maiores.'
+            : s.logical_events === largest ? 'Maior volume carregado e validado nos dois bancos.' : 'Marco intermediário da ampliação.')
+          : `Campanha ${name}: mesmo protocolo e massa determinística em outro ambiente; compare separadamente da campanha principal.`
+        out.push({
+          id: `${name}-${s.logical_events}`, group, label: `${fmtEvents(s.logical_events)} · ${day(s.main.finished_at)}`,
+          caption, set: s,
+        })
+      }
+      if (sizes.length >= 2) {
+        out.push({
+          id: isPrimary ? 'comparacao' : `comparacao-${name}`,
+          group: isPrimary ? 'Análise' : group,
+          label: `${fmtEvents(sizes[0].logical_events)} × ${fmtEvents(largest)}`,
+          caption: isPrimary
+            ? 'Como cada operação reage ao crescimento da massa.'
+            : `Como cada operação reage ao crescimento da massa na campanha ${name}.`,
+          campaign: camp,
+        })
+      }
     }
-    if (sizes.length >= 2) out.push({ id: 'comparacao', group: 'Análise', label: `${fmtEvents(sizes[0].logical_events)} × ${fmtEvents(largest)}`, caption: 'Como cada operação reage ao crescimento da massa.' })
     return out
   })
   const groups = $derived([...new Set(scenarios.map((s) => s.group))])
@@ -90,8 +109,8 @@
     </div>
   </section>
 
-  {#if active.id === 'comparacao' && campaign}
-    <ScaleComparison {campaign} />
+  {#if active.campaign}
+    {#key active.id}<ScaleComparison campaign={active.campaign} />{/key}
   {:else if active.set}
     {#key active.id}<BenchmarkPanel set={active.set} />{/key}
   {/if}

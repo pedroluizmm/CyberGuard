@@ -23,12 +23,13 @@ import uuid
 DATASET = "cyberguard-bulk-v1"
 GENERATOR_VERSION = "1.0.0"
 DEFAULT_SEED = 20261109
-MAX_EVENTS = 5_000_000
+MAX_EVENTS = 20_000_000
 CHUNK_SIZE = 1000
 BASE_PROFILE = 1_000_000  # original Task 03 manifest; reproduced byte for byte
 # Profile boundaries recorded in a manifest (only those <= its count). Scale milestones
-# (2M..5M) were added for the scale experiment; a 1M manifest is unchanged by them.
-PROFILES = (10_000, 100_000, 1_000_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000)
+# (2M..5M, then 10M and 20M) were added for the scale experiment; smaller manifests are
+# unchanged by them because a manifest only records profiles <= its own count.
+PROFILES = (10_000, 100_000, 1_000_000, 2_000_000, 3_000_000, 4_000_000, 5_000_000, 10_000_000, 20_000_000)
 BULK_DIR = Path(__file__).resolve().parents[2] / "data/bulk"
 WINDOW_START = datetime(2026, 10, 5, tzinfo=timezone.utc)  # Monday, disjoint from the 24-event sample
 WINDOW_DAYS = 28
