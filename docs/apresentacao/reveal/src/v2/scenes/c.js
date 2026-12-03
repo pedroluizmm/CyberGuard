@@ -115,7 +115,7 @@ const e4 = {
     circle(legend, 132, 768, 12, 'f-pg'); text(legend, 154, 778, 'PostgreSQL · agrega na leitura', 't-s c-ink2')
     diamond(legend, 640, 768, 19, 'f-cs'); text(legend, 662, 778, 'Cassandra · lê o rollup', 't-s c-ink2')
     const win = g(s)
-    text(win, 1240, 50, 'Windows · 5 M', 't-s c-slate')
+    text(win, 1240, 50, 'Windows + WSL2/Docker · 5 M', 't-s c-slate')
     const winNum = text(s, 1240, 172, xr(F.e4w[5].ratio), 't-num c-ink', { style: 'font-size:116px' })
     text(win, 1240, 224, `${ms(F.e4w[5].pg)} ms × ${ms(F.e4w[5].cs)} ms`, 't-s c-ink2')
     text(win, 1240, 264, `réplica no mesmo volume: ${xr(F.e4w[5].rep[0])}`, 't-xs c-slate')
@@ -159,7 +159,7 @@ const e5e6 = {
     const s = stage(sec, { x: 100, y: 190, w: 1720, h: 850 })
     const c = F.e5w[5]
     const LX = (v) => Math.max(6, (560 * Math.log10(Math.max(v, 1))) / Math.log10(3000))
-    const head5 = text(s, 0, 40, 'E5 · painel de 7 dias · Windows, 5 M', 't-l c-ink')
+    const head5 = text(s, 0, 40, 'E5 · painel · Windows + WSL2/Docker', 't-l c-ink')
     const g5 = g(s)
     ;[1, 10, 100, 1000].forEach((v) => {
       line(g5, LX(v), 96, LX(v), 616, 'grid')
@@ -183,7 +183,7 @@ const e5e6 = {
     text(n5, 0, 758, 'compare ordens de grandeza.', 't-xs c-slate')
     text(n5, 0, 814, 'A view lê rápido, mas só fica atual após cada REFRESH.', 't-s c-ink2')
     // E6
-    const head6 = text(s, 900, 40, 'E6 · escritas, 8 clientes · Windows, 5 M', 't-l c-ink')
+    const head6 = text(s, 900, 40, 'E6 · 8 clientes · Windows + WSL2/Docker', 't-l c-ink')
     const SX = (v) => (v / 14) * 290
     const groups = [['padrao', 'Configuração padrão', 'PG: fsync a cada commit · CS: commit log a cada 10 s'],
       ['antes_do_fsync', 'Ambos confirmam antes do fsync', 'PG: synchronous_commit = off · CS: padrão']].map(([cfg, title, sub], k) => {
@@ -254,7 +254,7 @@ const consistencia = {
     // versão histórica
     const hA = g(s)
     text(hA, 0, 36, 'Versão histórica', 't-l c-ink')
-    text(hA, 330, 36, '· medida em todos os benchmarks', 't-s c-slate')
+    text(hA, 330, 36, '· campanhas E1–E6', 't-s c-slate')
     const A = [['LWT · pending', 'reserva o UUID'], ['batch', 'projeções Q1–Q3'], ['LWT · active', 'evento visível'], ['contador +1', 'painel do dia']]
       .map(([t, sb], i) => node(i * 330, 70, 270, 120, t, sb, i === 3 ? 'box dim' : 'box cs'))
     const arrA = [0, 1, 2].map((i) => path(s, `M${i * 330 + 270} 130 L${i * 330 + 330} 130`, 'ln slate w3'))
@@ -262,7 +262,7 @@ const consistencia = {
     const xA = [path(s, 'M1010 90 L1240 170', 'ln alert w4'), path(s, 'M1240 90 L1010 170', 'ln alert w4')]
     const panel = g(s)
     rect(panel, 1330, 50, 390, 170, 'box alert thick', { rx: 12 })
-    text(panel, 1354, 92, 'painel do dia', 't-xs c-slate')
+    text(panel, 1354, 92, 'exemplo · painel do dia', 't-xs c-slate')
     const count = text(s, 1354, 190, '41', 't-num c-alert', { style: 'font-size:96px' })
     text(panel, 1484, 146, 'verdade: 42', 't-s c-ink2')
     const minus = text(s, 1484, 190, '−1 em silêncio', 't-s c-alert b')
@@ -281,10 +281,10 @@ const consistencia = {
     const normal = text(s, 0, 600, 'Sem falha: +1 no contador e a intenção é removida.', 't-xs c-ink2')
     const mono = text(s, 0, 642, 'rollup_pending_by_day · reconcile_rollup.py --apply', 't-mono c-slate')
     const cost = text(s, 0, 742, 'Custo da garantia: CREATE passa de 2 para 4 LWT (Paxos); o painel faz +1 leitura por dia', 't-m c-ink')
-    const medido = ensaio.status === 'medido' && Array.isArray(ensaio.linhas) && ensaio.linhas.length
+    const create = ensaio.linhas.find(row => row.operacao === 'CREATE')
     const status = el('text', { x: 0, y: 800, class: 't-s c-ink2' }, s)
-    status.appendChild(el('tspan', { text: 'Benchmarks apresentados: versão histórica · ensaio da versão final: ' }))
-    status.appendChild(el('tspan', { class: medido ? 'c-ok b' : 'c-alert b', text: medido ? 'medido' : 'não verificado' }))
+    status.appendChild(el('tspan', { text: 'Ensaio isolado · 8 clientes · ' }))
+    status.appendChild(el('tspan', { class: 'c-ok b', text: `CREATE: ${fmt(create.sem_ms, 2)} → ${fmt(create.com_ms, 2)} ms com proteção (mediana) · 24/24 painéis OK no teste misto` }))
     sec._r = { s, hA, A, arrA, boltA, xA, panel, count, minus, obs, hB, B, arrB, boltB, normal, mono, cost, status }
   },
   play(tl, sec) {
@@ -328,7 +328,7 @@ const consistencia = {
 }
 
 /* ----------------------------------------------------------- 14 · demonstração */
-const shots = import.meta.glob('../../assets/capturas/*.png', { eager: true, query: '?url', import: 'default' })
+const shots = import.meta.glob('../../assets/capturas/visao-geral*.png', { eager: true, query: '?url', import: 'default' })
 const shotUrl = (name) => Object.entries(shots).find(([p]) => p.endsWith(`/${name}.png`))?.[1]
 // regiões da captura (coordenadas da imagem de 1600 × 900), na ordem da lista
 const SPOTS = [[282, 145, 1290, 86], [1262, 72, 308, 52], [16, 150, 218, 40], [16, 228, 218, 40], [16, 271, 218, 40]]
@@ -341,7 +341,7 @@ const demo = {
     if (url) {
       wrap.insertAdjacentHTML('afterbegin', `<img src="${url}" alt="Captura do dashboard CyberGuard, tela Visão geral">`)
       const cap = $(sec, '.shot-cap')
-      cap.innerHTML = cur ? '<span class="tag">captura</span> visão geral do dashboard'
+      cap.innerHTML = cur ? '<span class="tag">captura · 03/12</span> 5.000.000 de eventos conferidos em cada banco'
         : '<span class="tag">captura anterior</span> massa de 2 M, 23/11 · não mostra os números de 5 M'
     } else {
       wrap.insertAdjacentHTML('afterbegin', '<div class="shot-missing">Captura pendente: gere com npm run capture e reconstrua.</div>')
@@ -420,7 +420,7 @@ const conclusao = {
       const val = text(s, vx, y + 12, vtxt, cls, { 'text-anchor': anchor })
       return { side, bar, label, val, mx, single: mn === mx }
     })
-    const scaleNote = text(s, C, 456, 'razão entre medianas · escala logarítmica · Windows, 5 M, salvo indicação', 't-xs c-slate', { 'text-anchor': 'middle' })
+    const scaleNote = text(s, C, 456, 'razão entre medianas · escala logarítmica · Windows + WSL2/Docker, 5 M, salvo indicação', 't-xs c-slate', { 'text-anchor': 'middle' })
     const st = [[0, 'Modelagem', 'a vantagem do E4 vem da pré-agregação na escrita;', 'nas buscas, a B-tree entrega a página em uma consulta'],
       [900, 'Durabilidade e consistência', 'padrão do Cassandra: commit log a cada 10 s;', 'o contador protegido custa 2 LWT a mais']].map(([x, t, a, b]) => {
       const sg = g(s)

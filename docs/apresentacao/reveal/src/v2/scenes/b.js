@@ -43,10 +43,10 @@ const massa = {
       text(mg, mx(n), 532, '22/22 ✓', 't-xs c-ok', { 'text-anchor': anchor })
       return mg
     })
-    const note20 = text(s, 0, 588, 'Tentativa de 20 M (Arch): incompleta, sem validação conjunta e sem benchmark', 't-xs c-slate')
+    const note20 = text(s, 0, 588, 'Tentativa de 20 M (Arch Linux): incompleta, sem validação conjunta e sem benchmark', 't-xs c-slate')
     const ind = [
       [0, int(b.events), 'c-ink', 'eventos em cada banco', `5 M + ${b.sample} da amostra`],
-      [560, '22/22', 'c-ok', 'verificações por marco', 'Windows e Arch'],
+      [560, '22/22', 'c-ok', 'verificações por marco', 'Windows (1?5 M); Arch (5 M)'],
       [1000, int(b.cells), 'c-ink', 'células do rollup', '= agregação SQL'],
     ].map(([x, n, c, l1, l2]) => {
       const ig = g(s)
@@ -56,7 +56,7 @@ const massa = {
       return { ig, num }
     })
     const disk = g(s)
-    text(disk, 1360, 676, 'Disco · 5 M (Windows)', 't-xs c-slate')
+    text(disk, 1360, 676, 'Disco · 5 M (WSL2/Docker)', 't-xs c-slate')
     text(disk, 1360, 718, 'PostgreSQL', 't-xs c-ink2')
     const dPg = rect(disk, 1360, 730, 220, 28, 'f-pg', { rx: 4 })
     text(disk, 1592, 754, gb(b.pgDb, 2), 't-s c-ink')
@@ -159,7 +159,7 @@ const consultas = {
     text(filt, 1190, 620, 'filtra', 't-xs c-ink2', { 'text-anchor': 'middle' })
     text(filt, 1190, 662, 'active', 't-mono c-ink', { 'text-anchor': 'middle' })
     const csNum = text(s, 1320, 600, msf(q.csdb), 't-num c-cs', { style: 'font-size:92px' })
-    const csL1 = text(s, 1320, 646, 'DB Time · 1 + 101 leituras', 't-xs c-slate')
+    const csL1 = text(s, 1320, 646, 'DB Time · projeção + canônica', 't-xs c-slate')
     const csL2 = text(s, 1320, 696, `HTTP ${msf(q.cs)}`, 't-s c-ink2')
     const verdict = text(s, 1320, 800, `PostgreSQL ${fmt(q.ratio, 2)}× (HTTP)`, 't-s c-sig b')
     sec._r = { s, q, pgHead, tree, edges, chain, root, mids, leaves, hl, scanRoute, out, resLab, rows, pgNum, pgL1, pgL2, csHead, parts, cands, candLab, byId, lanes, a1, a2, filt, csNum, csL1, csL2, verdict }

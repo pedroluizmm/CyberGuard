@@ -1,6 +1,37 @@
 {
-  "status": "pendente",
-  "motivo": "Os números do ensaio reduzido feito na auditoria (versão com intenção durável × versão anterior) não estão versionados em benchmarks/results nem em data/bulk/reports. Sem arquivo de resultado, a apresentação não exibe valores. Para incluí-los, registre aqui as medianas medidas com status \"medido\" e a pasta de origem em \"fonte\".",
-  "fonte": "",
-  "linhas": []
+  "status": "medido",
+  "fonte": "evidencias/ensaio-release.txt",
+  "clientes": 8,
+  "amostras_por_variante_e_operacao": 80,
+  "ambiente": "Cassandra descartável em tmpfs, dois binários release",
+  "linhas": [
+    {
+      "operacao": "CREATE",
+      "sem_ms": 12.04,
+      "com_ms": 19.58,
+      "p95_sem_ms": 15.3,
+      "p95_com_ms": 64.91
+    },
+    {
+      "operacao": "DELETE",
+      "sem_ms": 10.23,
+      "com_ms": 16.66,
+      "p95_sem_ms": 13.36,
+      "p95_com_ms": 79.78
+    },
+    {
+      "operacao": "PUT",
+      "sem_ms": 7.17,
+      "com_ms": 7.95,
+      "p95_sem_ms": 10.22,
+      "p95_com_ms": 11.6
+    },
+    {
+      "operacao": "Painel semanal",
+      "sem_ms": 5.6,
+      "com_ms": 8.4,
+      "p95_sem_ms": 8.96,
+      "p95_com_ms": 15.91
+    }
+  ]
 }

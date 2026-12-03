@@ -1,0 +1,697 @@
+{
+ "expected_seconds": 275.86,
+ "postgresql": {
+  "export_seconds": 272.4,
+  "events_table_rows": 5000024,
+  "dataset_events": 5000000,
+  "other_events": 24,
+  "event_registry_rows": 5017698,
+  "event_registry_deleted": 17674,
+  "devices_rows": 445,
+  "content": {
+   "rows": 5000000,
+   "digest": "2a2913ed3f1448d537343958a2686a05"
+  }
+ },
+ "cassandra": {
+  "export_seconds": 370.4,
+  "canonical_export_seconds": 263.1,
+  "events_by_id_lifecycle": {
+   "dataset": {
+    "active": 5000000
+   },
+   "other": {
+    "deleted": 17687,
+    "active": 24
+   }
+  },
+  "projections": {
+   "events_by_device_day": {
+    "rows_in_dataset_window": 5000000,
+    "rows_outside_window": 24,
+    "rows": 5000000,
+    "digest": "942af0a6c3e93d76f8d3c75c03a42a42"
+   },
+   "events_by_ip_day": {
+    "rows_in_dataset_window": 5000000,
+    "rows_outside_window": 24,
+    "rows": 5000000,
+    "digest": "3a185784d5376cd08a270c059fb4a441"
+   },
+   "alerts_by_severity_day": {
+    "rows_in_dataset_window": 410557,
+    "rows_outside_window": 9,
+    "rows": 410557,
+    "digest": "8791340acd938e774e068717bb304116"
+   }
+  },
+  "dataset_live_rows": 15410557,
+  "expected_live_rows": 15410557,
+  "partitions_measured": {
+   "events_by_device_day": {
+    "partitions": 11004,
+    "rows": 5000000,
+    "p50_rows": 41,
+    "p99_rows": 9180,
+    "max_rows": 59211,
+    "max_key": [
+     "ids-sensor-06",
+     "2026-10-27"
+    ]
+   },
+   "events_by_ip_day": {
+    "partitions": 269308,
+    "rows": 5000000,
+    "p50_rows": 5,
+    "p99_rows": 222,
+    "max_rows": 57675,
+    "max_key": [
+     "2001:db8:bad:4::6",
+     "2026-10-27"
+    ]
+   },
+   "alerts_by_severity_day": {
+    "partitions": 140,
+    "rows": 410557,
+    "p50_rows": 2826,
+    "p99_rows": 6316,
+    "max_rows": 6526,
+    "max_key": [
+     "3",
+     "2026-10-14"
+    ]
+   }
+  },
+  "content": {
+   "rows": 5000000,
+   "digest": "2a2913ed3f1448d537343958a2686a05"
+  }
+ },
+ "queries": [
+  {
+   "name": "q1_hot_device_7d",
+   "kind": "device",
+   "value": "ids-sensor-06",
+   "from": "2026-10-24T00:00:00Z",
+   "to": "2026-10-31T00:00:00Z",
+   "expected_items": 67624,
+   "postgresql": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 5.795
+   },
+   "cassandra": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 2.049
+   },
+   "compared_prefix_only": true,
+   "equal": true
+  },
+  {
+   "name": "q1_cold_device_7d",
+   "kind": "device",
+   "value": "ws-hr-0050",
+   "from": "2026-10-12T00:00:00Z",
+   "to": "2026-10-19T00:00:00Z",
+   "expected_items": 317,
+   "postgresql": {
+    "pages": 4,
+    "items": 317,
+    "statuses": [
+     200
+    ],
+    "complete": true,
+    "seconds": 0.174
+   },
+   "cassandra": {
+    "pages": 4,
+    "items": 317,
+    "statuses": [
+     200
+    ],
+    "complete": true,
+    "seconds": 0.069
+   },
+   "compared_prefix_only": false,
+   "equal": true
+  },
+  {
+   "name": "q2_hot_ipv6_7d",
+   "kind": "ip",
+   "value": "2001:db8:bad:4::6",
+   "from": "2026-10-24T00:00:00Z",
+   "to": "2026-10-31T00:00:00Z",
+   "expected_items": 57694,
+   "postgresql": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 3.728
+   },
+   "cassandra": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 1.402
+   },
+   "compared_prefix_only": true,
+   "equal": true
+  },
+  {
+   "name": "q2_ipv4_1d",
+   "kind": "ip",
+   "value": "203.0.113.173",
+   "from": "2026-10-08T00:00:00Z",
+   "to": "2026-10-09T00:00:00Z",
+   "expected_items": 43305,
+   "postgresql": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 5.406
+   },
+   "cassandra": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 1.725
+   },
+   "compared_prefix_only": true,
+   "equal": true
+  },
+  {
+   "name": "q3_hot_severity_2d",
+   "kind": "alerts",
+   "value": 3,
+   "from": "2026-10-13T00:00:00Z",
+   "to": "2026-10-15T00:00:00Z",
+   "expected_items": 12285,
+   "postgresql": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 4.57
+   },
+   "cassandra": {
+    "pages": 100,
+    "items": 10000,
+    "statuses": [
+     200
+    ],
+    "complete": false,
+    "seconds": 1.381
+   },
+   "compared_prefix_only": true,
+   "equal": true
+  },
+  {
+   "name": "q3_severity5_7d",
+   "kind": "alerts",
+   "value": 5,
+   "from": "2026-10-17T00:00:00Z",
+   "to": "2026-10-24T00:00:00Z",
+   "expected_items": 7462,
+   "postgresql": {
+    "pages": 75,
+    "items": 7462,
+    "statuses": [
+     200
+    ],
+    "complete": true,
+    "seconds": 3.051
+   },
+   "cassandra": {
+    "pages": 75,
+    "items": 7462,
+    "statuses": [
+     200
+    ],
+    "complete": true,
+    "seconds": 1.131
+   },
+   "compared_prefix_only": false,
+   "equal": true
+  }
+ ],
+ "api_sample_size": 500,
+ "cassandra_storage": {
+  "tablestats": {
+   "cyberguard.events_by_id": {
+    "SSTable count": "5",
+    "Space used (live)": "1319180904",
+    "Space used (total)": "1319180904",
+    "SSTable Compression Ratio": "0.36774",
+    "Number of partitions (estimate)": "5042703",
+    "Memtable data size": "2808",
+    "Local read count": "51705",
+    "Local write count": "110",
+    "Bloom filter space used": "6251192",
+    "Index summary off heap memory used": "1097712",
+    "Compacted partition minimum bytes": "43",
+    "Compacted partition maximum bytes": "770",
+    "Compacted partition mean bytes": "704"
+   },
+   "cyberguard.events_by_device_day": {
+    "SSTable count": "4",
+    "Space used (live)": "147794697",
+    "Space used (total)": "147794697",
+    "SSTable Compression Ratio": "0.87484",
+    "Number of partitions (estimate)": "11234",
+    "Memtable data size": "1271",
+    "Local read count": "412",
+    "Local write count": "55",
+    "Bloom filter space used": "41712",
+    "Index summary off heap memory used": "8609",
+    "Compacted partition minimum bytes": "61",
+    "Compacted partition maximum bytes": "943127",
+    "Compacted partition mean bytes": "5524"
+   },
+   "cyberguard.events_by_ip_day": {
+    "SSTable count": "3",
+    "Space used (live)": "174819263",
+    "Space used (total)": "174819263",
+    "SSTable Compression Ratio": "0.83637",
+    "Number of partitions (estimate)": "272181",
+    "Memtable data size": "1295",
+    "Local read count": "577",
+    "Local write count": "55",
+    "Bloom filter space used": "830992",
+    "Index summary off heap memory used": "155992",
+    "Compacted partition minimum bytes": "51",
+    "Compacted partition maximum bytes": "785939",
+    "Compacted partition mean bytes": "313"
+   },
+   "cyberguard.alerts_by_severity_day": {
+    "SSTable count": "3",
+    "Space used (live)": "12151928",
+    "Space used (total)": "12151928",
+    "SSTable Compression Ratio": "0.86602",
+    "Number of partitions (estimate)": "167",
+    "Memtable data size": "551",
+    "Local read count": "474",
+    "Local write count": "22",
+    "Bloom filter space used": "264",
+    "Index summary off heap memory used": "96",
+    "Compacted partition minimum bytes": "51",
+    "Compacted partition maximum bytes": "263210",
+    "Compacted partition mean bytes": "88207"
+   },
+   "system.paxos": {
+    "SSTable count": "3",
+    "Space used (live)": "405970479",
+    "Space used (total)": "405970479",
+    "SSTable Compression Ratio": "0.36572",
+    "Number of partitions (estimate)": "4005710",
+    "Memtable data size": "9447",
+    "Local read count": "31",
+    "Local write count": "665",
+    "Bloom filter space used": "7897680",
+    "Index summary off heap memory used": "878892",
+    "Compacted partition minimum bytes": "73",
+    "Compacted partition maximum bytes": "1109",
+    "Compacted partition mean bytes": "216"
+   },
+   "system.batches": {
+    "SSTable count": "0",
+    "Space used (live)": "0",
+    "Space used (total)": "0",
+    "SSTable Compression Ratio": "-1.00000",
+    "Number of partitions (estimate)": "54",
+    "Memtable data size": "19096",
+    "Local read count": "0",
+    "Local write count": "110",
+    "Bloom filter space used": "0",
+    "Index summary off heap memory used": "0",
+    "Compacted partition minimum bytes": "0",
+    "Compacted partition maximum bytes": "0",
+    "Compacted partition mean bytes": "0"
+   }
+  },
+  "tablehistograms": {
+   "events_by_device_day": [
+    "Percentile Read Latency Write Latency SSTables Partition Size Cell Count",
+    "50% 535.00 0.00 3.00 535 1",
+    "95% 1331.00 0.00 3.00 24601 1",
+    "99% 2759.00 0.00 3.00 105778 1",
+    "Max 4768.00 0.00 3.00 943127 1"
+   ],
+   "events_by_ip_day": [
+    "Percentile Read Latency Write Latency SSTables Partition Size Cell Count",
+    "50% 258.00 0.00 3.00 124 1",
+    "95% 1109.00 0.00 3.00 770 1",
+    "99% 2299.00 0.00 3.00 3311 1",
+    "Max 5722.00 0.00 3.00 785939 1"
+   ],
+   "alerts_by_severity_day": [
+    "Percentile Read Latency Write Latency SSTables Partition Size Cell Count",
+    "50% 258.00 0.00 1.00 88148 1",
+    "95% 642.00 0.00 1.00 219342 1",
+    "99% 924.00 0.00 1.00 219342 1",
+    "Max 1109.00 0.00 1.00 263210 1"
+   ]
+  },
+  "du_bytes": {
+   "/var/lib/cassandra/data/cyberguard": 1654214081,
+   "/var/lib/cassandra/data/system": 406042939,
+   "/var/lib/cassandra/commitlog": 67108864
+  },
+  "flushed_before_measure": false
+ },
+ "postgresql_storage": {
+  "tables": [
+   {
+    "relname": "devices",
+    "heap_bytes": 49152,
+    "index_bytes": 40960,
+    "total_bytes": 131072,
+    "n_live_tup": 445,
+    "n_dead_tup": 0,
+    "last_autovacuum": null,
+    "last_autoanalyze": null
+   },
+   {
+    "relname": "event_registry",
+    "heap_bytes": 261947392,
+    "index_bytes": 201850880,
+    "total_bytes": 463888384,
+    "n_live_tup": 5017757,
+    "n_dead_tup": 632,
+    "last_autovacuum": "2026-11-24T05:52:42.740882+00:00",
+    "last_autoanalyze": "2026-11-24T05:55:42.6667+00:00"
+   },
+   {
+    "relname": "events",
+    "heap_bytes": 2304573440,
+    "index_bytes": 1283637248,
+    "total_bytes": 3588882432,
+    "n_live_tup": 5000482,
+    "n_dead_tup": 9897,
+    "last_autovacuum": "2026-11-24T05:45:01.846867+00:00",
+    "last_autoanalyze": "2026-11-24T05:55:45.352537+00:00"
+   }
+  ],
+  "index_bytes": {
+   "devices_pkey": 40960,
+   "event_registry_pkey": 201850880,
+   "events_pkey": 199892992,
+   "events_device_time_idx": 369565696,
+   "events_ip_time_idx": 361021440,
+   "events_alert_severity_time_idx": 26591232,
+   "events_time_cover_idx": 326467584
+  },
+  "database_bytes": 4061861555,
+  "first_page_plans": {
+   "q1_hot_device_7d": {
+    "nodes": [
+     {
+      "Node Type": "Limit",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 97,
+      "Shared Read Blocks": 1
+     },
+     {
+      "Node Type": "Index Only Scan",
+      "Index Name": "events_device_time_idx",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 97,
+      "Shared Read Blocks": 1
+     }
+    ],
+    "execution_ms": 0.685
+   },
+   "q1_cold_device_7d": {
+    "nodes": [
+     {
+      "Node Type": "Limit",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 102,
+      "Shared Read Blocks": 0
+     },
+     {
+      "Node Type": "Index Only Scan",
+      "Index Name": "events_device_time_idx",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 102,
+      "Shared Read Blocks": 0
+     }
+    ],
+    "execution_ms": 0.177
+   },
+   "q2_hot_ipv6_7d": {
+    "nodes": [
+     {
+      "Node Type": "Limit",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 103,
+      "Shared Read Blocks": 1
+     },
+     {
+      "Node Type": "Index Only Scan",
+      "Index Name": "events_ip_time_idx",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 103,
+      "Shared Read Blocks": 1
+     }
+    ],
+    "execution_ms": 0.927
+   },
+   "q2_ipv4_1d": {
+    "nodes": [
+     {
+      "Node Type": "Limit",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 97,
+      "Shared Read Blocks": 0
+     },
+     {
+      "Node Type": "Index Only Scan",
+      "Index Name": "events_ip_time_idx",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 97,
+      "Shared Read Blocks": 0
+     }
+    ],
+    "execution_ms": 0.226
+   },
+   "q3_hot_severity_2d": {
+    "nodes": [
+     {
+      "Node Type": "Limit",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 106,
+      "Shared Read Blocks": 0
+     },
+     {
+      "Node Type": "Index Only Scan",
+      "Index Name": "events_alert_severity_time_idx",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 106,
+      "Shared Read Blocks": 0
+     }
+    ],
+    "execution_ms": 0.18
+   },
+   "q3_severity5_7d": {
+    "nodes": [
+     {
+      "Node Type": "Limit",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 103,
+      "Shared Read Blocks": 0
+     },
+     {
+      "Node Type": "Index Only Scan",
+      "Index Name": "events_alert_severity_time_idx",
+      "Actual Rows": 101,
+      "Shared Hit Blocks": 103,
+      "Shared Read Blocks": 0
+     }
+    ],
+    "execution_ms": 0.237
+   }
+  }
+ },
+ "kind": "bulk_validation",
+ "dataset": "cyberguard-bulk-v1",
+ "seed": 20261109,
+ "target_events": 5000000,
+ "finished_at_utc": "2026-12-03T07:31:51.816Z",
+ "wall_seconds": 973.2,
+ "expected": {
+  "content": {
+   "rows": 5000000,
+   "digest": "2a2913ed3f1448d537343958a2686a05"
+  },
+  "device": {
+   "rows": 5000000,
+   "digest": "942af0a6c3e93d76f8d3c75c03a42a42"
+  },
+  "ip": {
+   "rows": 5000000,
+   "digest": "3a185784d5376cd08a270c059fb4a441"
+  },
+  "alert": {
+   "rows": 410557,
+   "digest": "8791340acd938e774e068717bb304116"
+  }
+ },
+ "checks": [
+  {
+   "check": "postgresql: logical events == target",
+   "pass": true,
+   "detail": 5000000
+  },
+  {
+   "check": "postgresql: IDs and full content equal generator",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "postgresql: no duplicated logical event (seq)",
+   "pass": true,
+   "detail": {
+    "dup": 0,
+    "beyond": 0
+   }
+  },
+  {
+   "check": "postgresql: all revisions == 1",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "check": "postgresql: no active reservation without event",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "check": "cassandra: events_by_device_day keys equal generator",
+   "pass": true,
+   "detail": {
+    "rows": 5000000,
+    "expected": 5000000
+   }
+  },
+  {
+   "check": "cassandra: events_by_ip_day keys equal generator",
+   "pass": true,
+   "detail": {
+    "rows": 5000000,
+    "expected": 5000000
+   }
+  },
+  {
+   "check": "cassandra: alerts_by_severity_day keys equal generator",
+   "pass": true,
+   "detail": {
+    "rows": 410557,
+    "expected": 410557
+   }
+  },
+  {
+   "check": "cassandra: logical (active) events == target",
+   "pass": true,
+   "detail": 5000000
+  },
+  {
+   "check": "cassandra: IDs and full canonical content equal generator",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "cassandra: no duplicated logical event (seq)",
+   "pass": true,
+   "detail": {
+    "dup": 0,
+    "beyond": 0
+   }
+  },
+  {
+   "check": "cassandra: revisions == 1 and payload ID == key",
+   "pass": true,
+   "detail": 0
+  },
+  {
+   "check": "cassandra: no pending/deleting records",
+   "pass": true,
+   "detail": {}
+  },
+  {
+   "check": "cassandra: live physical rows == 3N + A",
+   "pass": true,
+   "detail": {
+    "live": 15410557,
+    "expected": 15410557
+   }
+  },
+  {
+   "check": "cassandra: measured partition distribution == manifest",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "api: deterministic sample of 500 READs equal in both databases",
+   "pass": true,
+   "detail": {
+    "postgresql": 0,
+    "cassandra": 0
+   }
+  },
+  {
+   "check": "api: q1_hot_device_7d (10000/67624 items) equal and expected",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "api: q1_cold_device_7d (317/317 items) equal and expected",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "api: q2_hot_ipv6_7d (10000/57694 items) equal and expected",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "api: q2_ipv4_1d (10000/43305 items) equal and expected",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "api: q3_hot_severity_2d (10000/12285 items) equal and expected",
+   "pass": true,
+   "detail": null
+  },
+  {
+   "check": "api: q3_severity5_7d (7462/7462 items) equal and expected",
+   "pass": true,
+   "detail": null
+  }
+ ],
+ "passed": true,
+ "note": "Functional validation; durations are observations, not benchmarks."
+}

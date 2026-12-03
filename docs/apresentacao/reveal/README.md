@@ -66,7 +66,7 @@ animação; voltar a reinicia. Na visão geral (`Esc`) nada anima. Movimento red
 Os links do slide 14 abrem o dashboard em `http://localhost:5173/` (`#visao-geral`, `#investigacao`,
 `#comparacao`, `#benchmarks`). Para outro endereço: `offline/index.html?dash=http://host:porta/`.
 Para subir o sistema, siga o `README.md` da raiz. Se a demonstração falhar, o próprio slide 14 mostra
-uma captura real, rotulada como de 23/11 com 2 M; as capturas de 5 M podem ser geradas com
+uma captura real com 5 M em cada banco. Para renovar a captura, use
 `npm.cmd run capture` (veja abaixo).
 
 ## Desenvolver
@@ -111,9 +111,7 @@ não salva nada. Com `visao-geral.png` presente, o slide 14 passa a usá-la no l
 
 ### Ensaio final reduzido
 
-O slide 13 mostra "não verificado" para o ensaio da versão final, porque não há resultado versionado.
-Para preenchê-lo, edite `src/data/ensaio-final.json` com `"status": "medido"`, a pasta de origem em
-`"fonte"` e as linhas `{ "operacao", "sem_ms", "com_ms" }`, e reconstrua.
+O slide 13 usa as medições recuperadas em `evidencias/ensaio-release.txt`. A reconciliação de 5 M está na mesma pasta.
 
 ## Animações
 

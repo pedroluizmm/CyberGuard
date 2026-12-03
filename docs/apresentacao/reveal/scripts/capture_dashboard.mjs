@@ -45,10 +45,19 @@ try {
     await page.goto(`${DASH}#${s.hash}`, { waitUntil: 'networkidle' })
     if (s.source) {
       const btn = page.getByRole('radio', { name: new RegExp(s.source, 'i') })
-      if (await btn.count()) { await btn.first().click(); await page.waitForLoadState('networkidle') }
+      await btn.first().click()
+      await page.waitForLoadState('networkidle')
     }
     // espera o fim dos estados de carregamento
-    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .skeleton, .loading'), null, { timeout: 60000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"], .skeleton, .loading'), null, { timeout: 60000 })
+    if (s.hash === 'visao-geral') {
+      await page.getByRole('button', { name: 'Conferir massa', exact: true }).click()
+      await page.getByText('Mesmo total nos dois bancos', { exact: true }).waitFor({ timeout: 120000 })
+      const totals = await page.locator('.check li strong').allTextContents()
+      if (totals.length !== 2 || totals.some(t => t.replace(/\D/g, '') !== '5000000')) {
+        throw new Error('A legenda exige 5.000.000 de eventos na janela em cada banco.')
+      }
+    }
     await page.waitForTimeout(800)
     const alert = await page.locator('[role="alert"]').count()
     if (alert) { console.error(`${s.name}: a tela mostra um alerta de erro; captura descartada.`); await page.close(); continue }
@@ -61,3 +70,4 @@ try {
   await browser.close()
 }
 console.log(`${saved}/${shots.length} capturas. Reconstrua com npm run build.`)
+if (saved !== shots.length) process.exitCode = 1

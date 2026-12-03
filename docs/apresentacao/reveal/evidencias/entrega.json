@@ -1,0 +1,70 @@
+{
+  "started": "2026-12-03T07:26:38.446Z",
+  "finished": "2026-12-03T07:29:06.624Z",
+  "failures": [],
+  "functional": {
+    "leaveCancels": {
+      "animacoesRestantesNoSlideAnterior": 0,
+      "particulasRestantes": 0
+    },
+    "returnRestarts": {
+      "id": "arquitetura",
+      "state": "running",
+      "plays": 2,
+      "ok": true
+    },
+    "replayKey": true,
+    "noAutoAdvance": {
+      "autoSlide": 0,
+      "sameSlideAfter9s": true
+    },
+    "keyboardRight": {
+      "h": 1,
+      "v": 0
+    },
+    "overview": {
+      "open": true,
+      "motion": "idle",
+      "runningAnimations": 0
+    },
+    "overviewClosedRestarts": true,
+    "speakerView": {
+      "notes": "⏱ 0:40–2:10 · Paulo. O Cassandra nasceu no Facebook em 2008, para a busca na caixa de entrada, e é p",
+      "hasCurrent": true,
+      "hasUpcoming": true,
+      "timer": true
+    },
+    "consoleErrors": [],
+    "reducedMotion": {
+      "flag": true,
+      "transition": "none",
+      "motion": "idle",
+      "plays": 0,
+      "animations": 0
+    },
+    "print": {
+      "pages": 15,
+      "motion": "idle",
+      "plays": 0
+    }
+  },
+  "motionConsoleErrors": [],
+  "layout": {
+    "1920x1080": {
+      "slides": 15,
+      "alertas": 0,
+      "console": []
+    },
+    "1366x768": {
+      "slides": 15,
+      "alertas": 0,
+      "console": []
+    }
+  },
+  "sha256": {
+    "offline/index.html": "36f6e9d60979f21c6742fba041a8557e4305d5bf7ebf96d1ce63e3119afd5d19",
+    "export/CyberGuard_Reveal.pdf": "b5335bd491452a32accdb722caf7071ef759f085683ba194f97f5ef3a0024ed1",
+    "export/CyberGuard_Reveal_com_notas.pdf": "c6a42b1eb70fc6b7a7400249771d8166ec39496577254cf0d849bfda895324b2",
+    "src/assets/capturas/visao-geral.png": "bcf8509775983c1da10bbe5350f85b57d9b895291a75933dc72b8ef73df31b80"
+  }
+}

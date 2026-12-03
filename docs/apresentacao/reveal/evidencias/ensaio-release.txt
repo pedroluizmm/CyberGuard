@@ -1,0 +1,113 @@
+Extratos de stdout do ensaio isolado recuperados do registro local de encerramento. Horários UTC. A seção TOTAL informa variante, clientes, operação, n, mediana HTTP e p95 em ms, seguida das vazões por bloco. O trecho em português é o relatório contemporâneo.
+
+2026-12-03T02:48:59.597Z
+block 0 guard 37fff340ce4006da6b0e6fed89a2547cdd5c0fc93be85b8335690fa4be9776ff
+
+round guard 1 create {'n': 40, 'median': 17.543, 'p25': 15.961, 'p75': 19.66, 'p95': 23.322, 'min': 13.269, 'max': 30.278, 'mean': 18.175, 'stdev': 3.448} 54.5
+
+round guard 1 update {'n': 40, 'median': 4.601, 'p25': 4.364, 'p75': 5.133, 'p95': 6.192, 'min': 3.967, 'max': 7.992, 'mean': 4.893, 'stdev': 0.841} 199.7
+
+round guard 1 delete {'n': 40, 'median': 12.11, 'p25': 11.707, 'p75': 12.772, 'p95': 17.866, 'min': 9.993, 'max': 19.354, 'mean': 12.796, 'stdev': 2.23} 77.5
+
+round guard 1 overview {'n': 40, 'median': 4.977, 'p25': 4.7, 'p75': 5.373, 'p95': 5.678, 'min': 3.991, 'max': 8.638, 'mean': 5.077, 'stdev': 0.725} 178.6
+
+round guard 8 create {'n': 40, 'median': 21.076, 'p25': 19.885, 'p75': 25.087, 'p95': 56.401, 'min': 17.287, 'max': 93.604, 'mean': 27.395, 'stdev': 15.541} 245.8
+
+round guard 8 update {'n': 40, 'median': 8.05, 'p25': 7.645, 'p75': 9.552, 'p95': 12.677, 'min': 6.715, 'max': 13.116, 'mean': 8.732, 'stdev': 1.709} 699.5
+
+round guard 8 delete {'n': 40, 'median': 17.906, 'p25': 17.05, 'p75': 23.377, 'p95': 71.323, 'min': 14.368, 'max': 102.152, 'mean': 26.49, 'stdev': 19.688} 185.3
+
+round guard 8 overview {'n': 40, 'median': 10.614, 'p25': 8.584, 'p75': 13.002, 'p95': 17.346, 'min': 6.622, 'max': 19.921, 'mean': 11.113, 'stdev': 3.323} 468.2
+
+block 1 control 1edb8ac5d5528c9f17510ee02cf0aecf509ac66b1c113c330678b48419c234f0
+
+
+2026-12-03T02:49:09.123Z
+round control 1 create {'n': 40, 'median': 8.853, 'p25': 8.252, 'p75': 9.811, 'p95': 10.843, 'min': 7.293, 'max': 12.494, 'mean': 9.077, 'stdev': 1.098} 108.6
+
+round control 1 update {'n': 40, 'median': 3.98, 'p25': 3.753, 'p75': 4.565, 'p95': 5.662, 'min': 3.139, 'max': 6.347, 'mean': 4.219, 'stdev': 0.755} 230.7
+
+round control 1 delete {'n': 40, 'median': 7.191, 'p25': 6.785, 'p75': 7.639, 'p95': 8.771, 'min': 6.281, 'max': 9.997, 'mean': 7.358, 'stdev': 0.806} 134.1
+
+round control 1 overview {'n': 40, 'median': 2.957, 'p25': 2.765, 'p75': 3.163, 'p95': 3.675, 'min': 2.392, 'max': 5.528, 'mean': 3.034, 'stdev': 0.502} 289.2
+
+round control 8 create {'n': 40, 'median': 11.392, 'p25': 10.74, 'p75': 12.085, 'p95': 13.459, 'min': 8.82, 'max': 16.25, 'mean': 11.481, 'stdev': 1.291} 618.7
+
+round control 8 update {'n': 40, 'median': 6.261, 'p25': 5.47, 'p75': 7.452, 'p95': 8.685, 'min': 4.303, 'max': 9.373, 'mean': 6.522, 'stdev': 1.268} 1008.6
+
+round control 8 delete {'n': 40, 'median': 9.309, 'p25': 8.577, 'p75': 10.074, 'p95': 11.962, 'min': 7.901, 'max': 15.765, 'mean': 9.642, 'stdev': 1.525} 692.9
+
+round control 8 overview {'n': 40, 'median': 4.962, 'p25': 4.35, 'p75': 5.908, 'p95': 7.999, 'min': 3.608, 'max': 8.943, 'mean': 5.347, 'stdev': 1.397} 813.9
+
+block 2 control 1edb8ac5d5528c9f17510ee02cf0aecf509ac66b1c113c330678b48419c234f0
+
+round control 1 create {'n': 40, 'median': 9.26, 'p25': 8.632, 'p75': 10.295, 'p95': 12.369, 'min': 7.801, 'max': 12.601, 'mean': 9.678, 'stdev': 1.412} 101.8
+
+round control 1 update {'n': 40, 'median': 4.512, 'p25': 4.059, 'p75': 5.106, 'p95': 6.177, 'min': 3.333, 'max': 7.643, 'mean': 4.642, 'stdev': 0.902} 209.6
+
+round control 1 delete {'n': 40, 'median': 7.838, 'p25': 7.412, 'p75': 8.447, 'p95': 8.839, 'min': 6.11, 'max': 35.314, 'mean': 8.486, 'stdev': 4.413} 116.5
+
+round control 1 overview {'n': 40, 'median': 3.139, 'p25': 2.926, 'p75': 3.473, 'p95': 4.1, 'min': 2.579, 'max': 4.84, 'mean': 3.257, 'stdev': 0.489} 271.6
+
+round control 8 create {'n': 40, 'median': 12.51, 'p25': 11.9, 'p75': 13.315, 'p95': 15.448, 'min': 9.899, 'max': 20.987, 'mean': 12.904, 'stdev': 1.953} 511.9
+
+round control 8 update {'n': 40, 'median': 8.107, 'p25': 7.01, 'p75': 9.809, 'p95': 10.606, 'min': 5.842, 'max': 11.442, 'mean': 8.413, 'stdev': 1.459} 808.1
+
+round control 8 delete {'n': 40, 'median': 10.915, 'p25': 10.26, 'p75': 12.211, 'p95': 13.984, 'min': 8.848, 'max': 15.111, 'mean': 11.258, 'stdev': 1.46} 586.8
+
+round control 8 overview {'n': 40, 'median': 6.258, 'p25': 5.337, 'p75': 7.907, 'p95': 9.531, 'min': 4.266, 'max': 10.456, 'mean': 6.615, 'stdev': 1.586} 679.4
+
+
+2026-12-03T02:49:21.790Z
+block 3 guard 37fff340ce4006da6b0e6fed89a2547cdd5c0fc93be85b8335690fa4be9776ff
+
+round guard 1 create {'n': 40, 'median': 10.146, 'p25': 9.684, 'p75': 10.859, 'p95': 13.558, 'min': 9.214, 'max': 16.614, 'mean': 10.606, 'stdev': 1.501} 93.2
+
+round guard 1 update {'n': 40, 'median': 3.594, 'p25': 3.123, 'p75': 4.078, 'p95': 5.543, 'min': 2.787, 'max': 7.899, 'mean': 3.823, 'stdev': 0.998} 255.1
+
+round guard 1 delete {'n': 40, 'median': 9.545, 'p25': 8.429, 'p75': 10.549, 'p95': 13.202, 'min': 7.593, 'max': 14.329, 'mean': 9.752, 'stdev': 1.708} 101.6
+
+round guard 1 overview {'n': 40, 'median': 4.486, 'p25': 4.16, 'p75': 4.942, 'p95': 6.912, 'min': 3.528, 'max': 7.409, 'mean': 4.705, 'stdev': 0.87} 192.5
+
+round guard 8 create {'n': 40, 'median': 14.761, 'p25': 14.133, 'p75': 16.426, 'p95': 66.251, 'min': 12.291, 'max': 94.501, 'mean': 21.59, 'stdev': 19.221} 226.4
+
+round guard 8 update {'n': 40, 'median': 7.694, 'p25': 6.291, 'p75': 8.607, 'p95': 10.192, 'min': 4.292, 'max': 11.247, 'mean': 7.587, 'stdev': 1.683} 884.7
+
+round guard 8 delete {'n': 40, 'median': 11.527, 'p25': 10.884, 'p75': 13.233, 'p95': 80.322, 'min': 10.013, 'max': 104.126, 'mean': 21.048, 'stdev': 24.633} 277.3
+
+round guard 8 overview {'n': 40, 'median': 7.136, 'p25': 5.991, 'p75': 7.979, 'p95': 9.439, 'min': 4.519, 'max': 12.151, 'mean': 7.253, 'stdev': 1.53} 696.3
+
+MIXED overview statuses {(200, None): 24} successful CRUD chains 32
+
+PERSISTENT marker yields 503 rollup_pending
+
+
+2026-12-03T02:49:25.787Z
+TOTAL control 1 create 80 9.001 12.34 [108.6, 101.8]
+TOTAL control 1 delete 80 7.539 8.829 [134.1, 116.5]
+TOTAL control 1 overview 80 3.071 3.977 [289.2, 271.6]
+TOTAL control 1 update 80 4.251 6.04 [230.7, 209.6]
+TOTAL control 8 create 80 12.039 15.295 [618.7, 511.9]
+TOTAL control 8 delete 80 10.232 13.356 [692.9, 586.8]
+TOTAL control 8 overview 80 5.604 8.956 [813.9, 679.4]
+TOTAL control 8 update 80 7.172 10.224 [1008.6, 808.1]
+TOTAL guard 1 create 80 13.96 21.132 [54.5, 93.2]
+TOTAL guard 1 delete 80 11.038 16.226 [77.5, 101.6]
+TOTAL guard 1 overview 80 4.837 5.912 [178.6, 192.5]
+TOTAL guard 1 update 80 4.335 6.134 [199.7, 255.1]
+TOTAL guard 8 create 80 19.578 64.908 [245.8, 226.4]
+TOTAL guard 8 delete 80 16.656 79.781 [185.3, 277.3]
+TOTAL guard 8 overview 80 8.402 15.912 [468.2, 696.3]
+TOTAL guard 8 update 80 7.952 11.601 [699.5, 884.7]
+
+2026-12-03T02:49:55.920Z
+O comparativo usou o mesmo Cassandra descartável, dois binários release e 80 amostras por operação, variante e nível de concorrência. O controle desativava apenas a proteção do rollup. Com **8 clientes**, os tempos HTTP foram:
+
+| Operação | Mediana controle → protegido | p95 controle → protegido |
+|---|---:|---:|
+| CREATE | 12,04 → 19,58 ms | 15,30 → 64,91 ms |
+| DELETE | 10,23 → 16,66 ms | 13,36 → 79,78 ms |
+| PUT | 7,17 → 7,95 ms | 10,22 → 11,60 ms |
+| Painel semanal | 5,60 → 8,40 ms | 8,96 → 15,91 ms |
+
+Esses números caracterizam o ensaio reduzido e não estabelecem capacidade sustentada na base de 5 milhões. 

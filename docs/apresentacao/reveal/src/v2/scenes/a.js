@@ -269,7 +269,7 @@ const comparacao = {
 }
 
 /* ---------------------------------------------------------------- 04 · modelagem */
-const FIELDS = ['event_id', 'occurred_at', 'device_id', 'source_ip', 'category', 'severity', 'outcome', 'message', 'metadata']
+const FIELDS = ['event_id', 'occurred_at', 'device_id', 'source_ip', 'category', 'event_type', 'severity', 'outcome', 'message', 'metadata']
 const IDX = ['events_device_time_idx', 'events_ip_time_idx', 'events_alert_severity_time_idx', 'events_time_cover_idx']
 const PROJ = [['events_by_device_day', 'chaves'], ['events_by_ip_day', 'chaves'], ['alerts_by_severity_day', 'só alertas']]
 const modelagem = {
@@ -299,7 +299,7 @@ const modelagem = {
     const card = g(s)
     rect(card, 650, 70, 420, 470, 'box sig thick', { rx: 12 })
     text(card, 676, 118, 'evento lógico', 't-l c-ink')
-    const fields = FIELDS.map((f, k) => text(card, 676, 172 + k * 40, f, 't-mono c-ink2'))
+    const fields = FIELDS.map((f, k) => text(card, 676, 168 + k * 37, f, 't-mono c-ink2'))
     // Cassandra
     const csHead = g(s)
     diamond(csHead, 1152, 24, 20, 'f-cs')

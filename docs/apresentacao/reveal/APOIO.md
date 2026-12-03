@@ -61,7 +61,7 @@ a saída seria bucket horário ou shard derivado do UUID.
 
 **Quanto custa a proteção do rollup?** Pela leitura do código, o CREATE passa de 2 para 4 operações
 condicionais (LWT/Paxos) e o painel faz uma leitura extra por dia. Os benchmarks apresentados mediram a
-versão histórica, anterior ao schema 003; o ensaio reduzido da versão final não tem resultado versionado.
+versão histórica, anterior ao schema 003; o ensaio final consta em `evidencias/ensaio-release.txt`.
 
 **Por que o Cassandra subiu de 6 para 8 ms no painel entre 1 M e 5 M?** Está dentro do ruído entre
 execuções (até ±40%, medido com a réplica de 2 M); no banco, 3,1 → 4,4 ms.

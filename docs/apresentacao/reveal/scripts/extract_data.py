@@ -151,30 +151,39 @@ def bulk() -> dict:
     m = load(manifest_path)
     profile = m["profiles"]["5000000"] if isinstance(m["profiles"], dict) else m["profiles"][-1]
 
+    # A data do arquivo não identifica o host nem a versão ensaiada.
+    catalog = load(OUT.parents[2] / "evidencias/campanhas-historicas.json")
+    environments = {name: env for env, names in catalog.items() for name in names}
     validations = []
     for path in sorted(REPORTS.glob("validate-*.json")):
+        if path.name not in environments:
+            continue
         r = load(path)
         if r.get("target_events", 0) < 1_000_000:
             continue
         validations.append({"n": r["target_events"], "passed": sum(1 for c in r["checks"] if c["pass"]),
                             "total": len(r["checks"]), "ok": r.get("passed"), "file": rel(path),
                             "finished": r.get("finished_at_utc"),
-                            "env": "arch" if "202612" in path.name else "windows"})
+                            "env": environments[path.name]})
     rollups = []
     for path in sorted(REPORTS.glob("rollup-check-*.json")):
+        if path.name not in environments:
+            continue
         r = load(path)
         rollups.append({"events": r["truth_events"], "cells": r["truth_cells"], "delta_events": r["delta_events"],
                         "delta_cells": r["delta_cells"], "pg_equal": r["postgresql_equal_to_cassandra_truth"],
-                        "file": rel(path), "env": "arch" if "202612" in path.name else "windows"})
+                        "file": rel(path), "env": environments[path.name]})
     drifts = []
     for path in sorted(REPORTS.glob("rollup-reconcile-*.json")):
+        if path.name not in environments:
+            continue
         r = load(path)
         # Desvio real: contador abaixo da verdade (exclui o backfill inicial, com contador vazio,
         # e o +1 provocado pela versão antiga de test_recovery.py, documentado em docs/consistency.md).
         if r.get("apply") and 0 < r["counter_events_before"] < r["truth_events"]:
             drifts.append({"events": r["truth_events"], "delta_events": r["delta_events"],
                            "delta_cells": r["delta_cells"], "after_ok": r["counters_equal_truth_after"],
-                           "file": rel(path), "env": "arch" if "202612" in path.name else "windows"})
+                           "file": rel(path), "env": environments[path.name]})
     big = {}
     for path in sorted(REPORTS.glob("load-*-20000000-*.json")):
         r = load(path)
