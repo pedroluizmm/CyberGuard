@@ -99,3 +99,7 @@ A massa cresceu acrescentando os índices `[1 M, 2 M)` ao mesmo gerador (manifes
 Em 2 M: banco PostgreSQL de 1,59 GB e keyspace Cassandra de 0,66 GB (os dois dobraram); 6 164 298 linhas vivas no Cassandra (3N + A). A ampliação até 5 M parou em 2 M porque o notebook ficou na bateria (watchdog com limite de 22%); RAM, disco e CPU tinham margem ([../verification/verification-task06.md](../verification/verification-task06.md)).
 
 **Histórico (Task 03), volume recomendado de 5 M:** não foi tentado naquela tarefa. Durante a carga de 1 M, a RAM livre do host chegou a 211 MiB. A projeção para 5 M é de cerca de 6–7 GB em disco nos dois bancos e de cerca de 2,5 h por banco ([../verification-task03.md](../verification/verification-task03.md)). O mínimo exigido, 1 M, está atendido.
+
+## Validação posterior ao marco de 23/11
+
+O Windows chegou a 5 M em 24/11 e o Arch validou o mesmo prefixo em 01/12. Cada validação passou em 22/22 verificações. A tentativa de 20 M no Arch registrou 20.000.000 no checkpoint Cassandra e 17.409.000 no PostgreSQL quando a carga foi interrompida. Para o estado final e a comparação dos experimentos, consulte a [metodologia](../benchmark-methodology.md#fechamento-das-campanhas).

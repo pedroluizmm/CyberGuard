@@ -1,12 +1,19 @@
 // Gerado por docs/apresentacao/dados_slides.py a partir das evidências; não editar à mão.
 window.ESCALA = {
+ "arch_e4": {
+  "n": 5000000,
+  "ratio": 113.54,
+  "postgresql": 396.139,
+  "cassandra": 3.489
+ },
  "generated_from": [
   "benchmarks/results/summary.json",
   "data/bulk/reports"
  ],
  "sizes": [
   1000000,
-  2000000
+  2000000,
+  5000000
  ],
  "ops": [
   {
@@ -44,6 +51,33 @@ window.ESCALA = {
        "cassandra": 2.886,
        "faster": "postgresql",
        "ratio": 1.23
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 1.584,
+       "cassandra": 1.897,
+       "faster": "postgresql",
+       "ratio": 1.2
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 2.16,
+     "cs": 2.794,
+     "pg_db": 1.048,
+     "cs_db": 1.587,
+     "faster": "postgresql",
+     "ratio": 1.29,
+     "covered": null,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 1.191,
+       "cassandra": 1.246,
+       "faster": "postgresql",
+       "ratio": 1.05
       }
      ]
     }
@@ -84,6 +118,33 @@ window.ESCALA = {
        "cassandra": 10.8,
        "faster": "postgresql",
        "ratio": 1.99
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 3.545,
+       "cassandra": 7.422,
+       "faster": "postgresql",
+       "ratio": 2.09
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 3.739,
+     "cs": 8.729,
+     "pg_db": 1.636,
+     "cs_db": 5.899,
+     "faster": "postgresql",
+     "ratio": 2.33,
+     "covered": 67624,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 3.51,
+       "cassandra": 8.394,
+       "faster": "postgresql",
+       "ratio": 2.39
       }
      ]
     }
@@ -124,6 +185,33 @@ window.ESCALA = {
        "cassandra": 99.531,
        "faster": "postgresql",
        "ratio": 2.67
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 38.279,
+       "cassandra": 91.038,
+       "faster": "postgresql",
+       "ratio": 2.38
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 37.162,
+     "cs": 95.823,
+     "pg_db": 15.425,
+     "cs_db": 60.087,
+     "faster": "postgresql",
+     "ratio": 2.58,
+     "covered": 67624,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 33.416,
+       "cassandra": 91.32,
+       "faster": "postgresql",
+       "ratio": 2.73
       }
      ]
     }
@@ -164,6 +252,33 @@ window.ESCALA = {
        "cassandra": 13.579,
        "faster": "postgresql",
        "ratio": 3.03
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 4.239,
+       "cassandra": 14.349,
+       "faster": "postgresql",
+       "ratio": 3.38
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 4.615,
+     "cs": 11.251,
+     "pg_db": 1.816,
+     "cs_db": 7.9,
+     "faster": "postgresql",
+     "ratio": 2.44,
+     "covered": 317,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 4.938,
+       "cassandra": 12.105,
+       "faster": "postgresql",
+       "ratio": 2.45
       }
      ]
     }
@@ -204,6 +319,33 @@ window.ESCALA = {
        "cassandra": 9.919,
        "faster": "postgresql",
        "ratio": 2.57
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 4.857,
+       "cassandra": 12.143,
+       "faster": "postgresql",
+       "ratio": 2.5
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 5.312,
+     "cs": 13.022,
+     "pg_db": 2.229,
+     "cs_db": 9.369,
+     "faster": "postgresql",
+     "ratio": 2.45,
+     "covered": 57694,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 4.762,
+       "cassandra": 12.884,
+       "faster": "postgresql",
+       "ratio": 2.71
       }
      ]
     }
@@ -244,6 +386,33 @@ window.ESCALA = {
        "cassandra": 8.097,
        "faster": "postgresql",
        "ratio": 2.14
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 4.427,
+       "cassandra": 8.693,
+       "faster": "postgresql",
+       "ratio": 1.96
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 4.583,
+     "cs": 8.448,
+     "pg_db": 1.84,
+     "cs_db": 5.622,
+     "faster": "postgresql",
+     "ratio": 1.84,
+     "covered": 12285,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 4.499,
+       "cassandra": 8.744,
+       "faster": "postgresql",
+       "ratio": 1.94
       }
      ]
     }
@@ -284,6 +453,33 @@ window.ESCALA = {
        "cassandra": 5.52,
        "faster": "cassandra",
        "ratio": 35.79
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 162.876,
+       "cassandra": 4.837,
+       "faster": "cassandra",
+       "ratio": 33.67
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 452.647,
+     "cs": 8.409,
+     "pg_db": 450.015,
+     "cs_db": 4.442,
+     "faster": "cassandra",
+     "ratio": 53.83,
+     "covered": 1224610,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 459.043,
+       "cassandra": 8.819,
+       "faster": "cassandra",
+       "ratio": 52.05
       }
      ]
     }
@@ -324,6 +520,33 @@ window.ESCALA = {
        "cassandra": 3.892,
        "faster": "cassandra",
        "ratio": 11.31
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 23.763,
+       "cassandra": 2.223,
+       "faster": "cassandra",
+       "ratio": 10.69
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 88.609,
+     "cs": 3.979,
+     "pg_db": 86.388,
+     "cs_db": 2.152,
+     "faster": "cassandra",
+     "ratio": 22.27,
+     "covered": 241493,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 90.826,
+       "cassandra": 4.488,
+       "faster": "cassandra",
+       "ratio": 20.24
       }
      ]
     }
@@ -364,6 +587,33 @@ window.ESCALA = {
        "cassandra": 6.623,
        "faster": "cassandra",
        "ratio": 17.26
+      },
+      {
+       "run_id": "20261124T034929Z-main",
+       "postgresql": 65.252,
+       "cassandra": 3.946,
+       "faster": "cassandra",
+       "ratio": 16.54
+      }
+     ]
+    },
+    {
+     "n": 5000000,
+     "pg": 271.611,
+     "cs": 8.691,
+     "pg_db": 268.884,
+     "cs_db": 5.341,
+     "faster": "cassandra",
+     "ratio": 31.25,
+     "covered": 98997,
+     "equivalent": true,
+     "replicates": [
+      {
+       "run_id": "20261124T095430Z-main",
+       "postgresql": 299.71,
+       "cassandra": 7.83,
+       "faster": "cassandra",
+       "ratio": 38.28
       }
      ]
     }
@@ -384,6 +634,13 @@ window.ESCALA = {
    "pg_mv_read_7d": 1.087,
    "pg_mv_refresh_full": 640.008,
    "cassandra_rollup_db_7d": 3.635
+  },
+  {
+   "logical_events": 5000000,
+   "pg_on_read_aggregate_7d": 420.226,
+   "pg_mv_read_7d": 1.249,
+   "pg_mv_refresh_full": 1691.834,
+   "cassandra_rollup_db_7d": 4.442
   }
  ],
  "writes": [
@@ -526,6 +783,76 @@ window.ESCALA = {
      "ops_s": 1104.2
     }
    }
+  },
+  {
+   "logical_events": 5000000,
+   "config": "padrao",
+   "run_id": "20261124T095108Z-main",
+   "create": {
+    "postgresql": {
+     "median_ms": 13.231,
+     "ops_s": 560.35
+    },
+    "cassandra": {
+     "median_ms": 10.317,
+     "ops_s": 701.95
+    }
+   },
+   "update": {
+    "postgresql": {
+     "median_ms": 10.389,
+     "ops_s": 646.4
+    },
+    "cassandra": {
+     "median_ms": 5.633,
+     "ops_s": 1186.45
+    }
+   },
+   "delete": {
+    "postgresql": {
+     "median_ms": 9.508,
+     "ops_s": 763.0
+    },
+    "cassandra": {
+     "median_ms": 8.292,
+     "ops_s": 864.85
+    }
+   }
+  },
+  {
+   "logical_events": 5000000,
+   "config": "antes_do_fsync",
+   "run_id": "20261124T095354Z-durability",
+   "create": {
+    "postgresql": {
+     "median_ms": 5.385,
+     "ops_s": 1265.4
+    },
+    "cassandra": {
+     "median_ms": 8.337,
+     "ops_s": 853.75
+    }
+   },
+   "update": {
+    "postgresql": {
+     "median_ms": 4.379,
+     "ops_s": 1623.1
+    },
+    "cassandra": {
+     "median_ms": 4.777,
+     "ops_s": 1428.4
+    }
+   },
+   "delete": {
+    "postgresql": {
+     "median_ms": 3.141,
+     "ops_s": 2144.9
+    },
+    "cassandra": {
+     "median_ms": 6.757,
+     "ops_s": 954.8
+    }
+   }
   }
  ],
  "storage": [
@@ -540,6 +867,12 @@ window.ESCALA = {
    "pg_database_bytes": 1591178931,
    "pg_events_bytes": 1397063680,
    "cs_keyspace_bytes": 662434619
+  },
+  {
+   "n": 5000000,
+   "pg_database_bytes": 4060837555,
+   "pg_events_bytes": 3588169728,
+   "cs_keyspace_bytes": 1654048924
   }
  ],
  "power": [
@@ -552,6 +885,11 @@ window.ESCALA = {
    "n": 2000000,
    "on_ac_power": false,
    "battery": 26
+  },
+  {
+   "n": 5000000,
+   "on_ac_power": false,
+   "battery": 77
   }
  ],
  "cache": [
@@ -573,6 +911,16 @@ window.ESCALA = {
     "cyberguard-api": 4000,
     "cyberguard-postgresql-1": 0,
     "cyberguard-cassandra-1": 10000000
+   }
+  },
+  {
+   "n": 5000000,
+   "pg": 1.0,
+   "cs": 0.9471,
+   "disk_read_bytes": {
+    "cyberguard-api": 0,
+    "cyberguard-postgresql-1": 10000000,
+    "cyberguard-cassandra-1": 94000000
    }
   }
  ],
@@ -600,6 +948,50 @@ window.ESCALA = {
    "file": "load-cassandra-2000000-20261123T194438Z.json"
   },
   {
+   "source": "cassandra",
+   "target": 3000000,
+   "created": 185000,
+   "reused": 0,
+   "seconds": 301.94,
+   "rate": 612.7,
+   "build": "release",
+   "stopped": true,
+   "file": "load-cassandra-3000000-20261124T035045Z.json"
+  },
+  {
+   "source": "cassandra",
+   "target": 3000000,
+   "created": 814992,
+   "reused": 8,
+   "seconds": 1306.28,
+   "rate": 623.9,
+   "build": "release",
+   "stopped": false,
+   "file": "load-cassandra-3000000-20261124T035604Z.json"
+  },
+  {
+   "source": "cassandra",
+   "target": 4000000,
+   "created": 999996,
+   "reused": 4,
+   "seconds": 1663.24,
+   "rate": 601.2,
+   "build": "release",
+   "stopped": false,
+   "file": "load-cassandra-4000000-20261124T043352Z.json"
+  },
+  {
+   "source": "cassandra",
+   "target": 5000000,
+   "created": 1000000,
+   "reused": 0,
+   "seconds": 1658.99,
+   "rate": 602.8,
+   "build": "release",
+   "stopped": false,
+   "file": "load-cassandra-5000000-20261124T052354Z.json"
+  },
+  {
    "source": "postgresql",
    "target": 1000000,
    "created": 900000,
@@ -620,6 +1012,50 @@ window.ESCALA = {
    "build": "release",
    "stopped": false,
    "file": "load-postgresql-2000000-20261123T194438Z.json"
+  },
+  {
+   "source": "postgresql",
+   "target": 3000000,
+   "created": 193000,
+   "reused": 0,
+   "seconds": 302.02,
+   "rate": 639.0,
+   "build": "release",
+   "stopped": true,
+   "file": "load-postgresql-3000000-20261124T035045Z.json"
+  },
+  {
+   "source": "postgresql",
+   "target": 3000000,
+   "created": 807000,
+   "reused": 0,
+   "seconds": 1391.09,
+   "rate": 580.1,
+   "build": "release",
+   "stopped": false,
+   "file": "load-postgresql-3000000-20261124T035604Z.json"
+  },
+  {
+   "source": "postgresql",
+   "target": 4000000,
+   "created": 1000000,
+   "reused": 0,
+   "seconds": 1877.16,
+   "rate": 532.7,
+   "build": "release",
+   "stopped": false,
+   "file": "load-postgresql-4000000-20261124T043352Z.json"
+  },
+  {
+   "source": "postgresql",
+   "target": 5000000,
+   "created": 1000000,
+   "reused": 0,
+   "seconds": 1892.98,
+   "rate": 528.3,
+   "build": "release",
+   "stopped": false,
+   "file": "load-postgresql-5000000-20261124T052354Z.json"
   }
  ],
  "validations": {
@@ -646,6 +1082,24 @@ window.ESCALA = {
    "total": 22,
    "file": "validate-2000000-20261123T201732Z.json",
    "seconds": 346.0
+  },
+  "3000000": {
+   "passed": 22,
+   "total": 22,
+   "file": "validate-3000000-20261124T042806Z.json",
+   "seconds": 522.8
+  },
+  "4000000": {
+   "passed": 22,
+   "total": 22,
+   "file": "validate-4000000-20261124T051654Z.json",
+   "seconds": 693.4
+  },
+  "5000000": {
+   "passed": 22,
+   "total": 22,
+   "file": "validate-5000000-20261124T091629Z.json",
+   "seconds": 3974.3
   }
  },
  "rollups": [
@@ -662,6 +1116,41 @@ window.ESCALA = {
    "deltas": 0,
    "pg_equal": true,
    "file": "rollup-check-20261123T201826Z.json"
+  },
+  {
+   "events": 3000024,
+   "cells": 10100,
+   "deltas": 4,
+   "pg_equal": true,
+   "file": "rollup-check-20261124T043009Z.json"
+  },
+  {
+   "events": 3000024,
+   "cells": 10100,
+   "deltas": 0,
+   "pg_equal": true,
+   "file": "rollup-check-20261124T043342Z.json"
+  },
+  {
+   "events": 4000024,
+   "cells": 10101,
+   "deltas": 2,
+   "pg_equal": true,
+   "file": "rollup-check-20261124T051913Z.json"
+  },
+  {
+   "events": 4000024,
+   "cells": 10101,
+   "deltas": 0,
+   "pg_equal": true,
+   "file": "rollup-check-20261124T052344Z.json"
+  },
+  {
+   "events": 5000024,
+   "cells": 10101,
+   "deltas": 0,
+   "pg_equal": true,
+   "file": "rollup-check-20261124T093254Z.json"
   }
  ],
  "runs": {
@@ -672,6 +1161,10 @@ window.ESCALA = {
   "2000000": {
    "main": "20261123T201831Z-main",
    "durability": "20261123T202000Z-durability"
+  },
+  "5000000": {
+   "main": "20261124T095108Z-main",
+   "durability": "20261124T095354Z-durability"
   }
  }
 };

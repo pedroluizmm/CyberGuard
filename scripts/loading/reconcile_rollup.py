@@ -18,9 +18,11 @@ pass --apply to write the deltas (rollup-reconcile-*.json).
 import argparse
 import json
 from pathlib import Path
+from datetime import date
 import subprocess
 import sys
 import time
+import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bulk_runtime import REPORT_DIR, ROOT, atomic_write_json, cql_copy, cqlsh, psql, stamp, stream_csv, utc_now  # noqa: E402
@@ -69,17 +71,53 @@ def apply(config, deltas):
             raise SystemExit("FAIL: writing rollup deltas did not complete; re-run to resume (deltas are recomputed)")
 
 
+def pending_rollup(config):
+    return cql_copy(config, "rollup_pending_by_day", "event_date,event_id")
+
+
+def clear_pending(config, pending):
+    for day, event_id in pending:
+        day = date.fromisoformat(day).isoformat()
+        event_id = uuid.UUID(event_id)
+        run_text(cqlsh(config, "-e", "CONSISTENCY LOCAL_QUORUM; "
+                        f"DELETE FROM cyberguard.rollup_pending_by_day "
+                        f"WHERE event_date='{day}' AND event_id={event_id} IF EXISTS;"))
+
+
+def check_strict(config):
+    """Read-only check with both writers idle. Called before every timed suite."""
+    require_idle_rollup(config)
+    truth, states = cassandra_truth(config)
+    pg = postgresql_truth(config)
+    counters = {k: v for k, v in cassandra_counters(config).items() if v}
+    if states.get("pending") or states.get("deleting") or pg != truth or counters != truth:
+        raise SystemExit("BLOCKED: rollup, canonical rows or PostgreSQL disagree; inspect reconcile_rollup.py")
+    require_idle_rollup(config)
+    return {"events": sum(truth.values()), "cells": len(truth), "verified_at": utc_now()}
+
+
+def require_idle_rollup(config):
+    # Drain the export so errors cannot be mistaken for an empty table.
+    if sum(1 for _ in pending_rollup(config)):
+        raise SystemExit("BLOCKED: unresolved Cassandra rollup writes; stop writers and reconcile")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--apply", action="store_true", help="write the computed deltas (default: dry run)")
     parser.add_argument("--docker-config", help="optional Docker CLI config directory")
+    parser.add_argument("--strict", action="store_true", help="fail on drift or pending rollup intents")
     args = parser.parse_args()
     started, report = time.perf_counter(), {"started_at": utc_now(), "apply": args.apply}
 
+    pending = list(pending_rollup(args.docker_config))
+    report["pending_rollup_before"] = len(pending)
     t = time.perf_counter()
     truth, states = cassandra_truth(args.docker_config)
     report["cassandra_canonical_export_seconds"] = round(time.perf_counter() - t, 1)
     report["cassandra_lifecycle_counts"] = states
+    if args.apply and (states.get("pending") or states.get("deleting")):
+        raise SystemExit("BLOCKED: repair pending/deleting event IDs before applying rollup changes")
     t = time.perf_counter()
     pg = postgresql_truth(args.docker_config)
     report["postgresql_aggregate_seconds"] = round(time.perf_counter() - t, 1)
@@ -109,7 +147,13 @@ def main() -> None:
     report["counter_events_after"] = sum(after.values())
     label = "PASS" if equal else ("FAIL" if args.apply else "DRIFT (dry run; re-run with --apply)")
     print(f"{label}: counters equal canonical truth")
-    ok = ok and (equal or not args.apply)
+    if args.apply and equal:
+        clear_pending(args.docker_config, pending)
+    report["pending_rollup_after"] = sum(1 for _ in pending_rollup(args.docker_config))
+    if args.apply or args.strict:
+        ok = ok and equal and not report["pending_rollup_after"]
+    if args.strict:
+        ok = ok and not (states.get("pending") or states.get("deleting"))
     report["seconds"] = round(time.perf_counter() - started, 1)
     # Dry runs are recorded too (evidence per dataset size); only --apply writes to the database.
     out = REPORT_DIR / f"rollup-{'reconcile' if args.apply else 'check'}-{stamp()}.json"

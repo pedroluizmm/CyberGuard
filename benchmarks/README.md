@@ -48,3 +48,9 @@ python scripts/run_api.py stop; python scripts/run_api.py start
 - As escritas usam a janela reservada 07–14/01/2002. O executor recusa rodar se ela não estiver vazia e, ao final, exclui pela API apenas os UUIDs que criou.
 - Execuções anteriores são evidência: não as apague. Uma nova execução cria uma pasta nova; o `summary.json` aponta para a última execução completa de cada suíte no seu grupo (histórico ou campanha + volume).
 - Depois que a massa cresce, não existe mais "1 M": consultas restritas aos eventos antigos não substituem uma medição feita com a base de exatamente 1 M.
+
+## Validação e rastreabilidade das novas execuções
+
+Compile a API release com python scripts/run_api.py build. Deixe os escritores ociosos durante o protocolo. O executor verifica a revisão da API em execução, a equivalência do canônico e do rollup com PostgreSQL e as compactações do Cassandra. Ele bloqueia a suíte se qualquer condição falhar. Use --expected-events para exigir o volume esperado em uma execução direta.
+
+O E5 verifica o conteúdo da view após um REFRESH fora da região medida. O E6 guarda duração de parede, tentativas e sucessos de cada rodada em run.json e o UUID em raw_writes.csv. O resumo mantém o formato compatível com as campanhas anteriores. Consulte a [metodologia](../docs/benchmark-methodology.md#fechamento-das-campanhas) para as limitações dos arquivos históricos.

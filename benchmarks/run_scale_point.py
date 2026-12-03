@@ -4,7 +4,7 @@
 
 With the bulk load finished and the API idle (release build, default configuration):
   1. scripts/validation/check_bulk.py --target N    full integrity check (includes nodetool flush)
-  2. scripts/loading/reconcile_rollup.py            dry run: rollup == canonical truth == PostgreSQL
+  2. Both suites check canonical truth, rollup and PostgreSQL before timing
   3. VACUUM (ANALYZE) in PostgreSQL                 same maintenance as the 1M baseline
   4. wait until Cassandra has 0 pending compactions (no major compaction is forced)
   5. run_benchmarks.py --suite main --campaign escala --prewarm 30
@@ -35,9 +35,15 @@ def step(title: str, command: list[str], timeout: int = 7200) -> None:
         raise SystemExit(f"STOPPED at '{title}'")
 
 
-def pending_compactions() -> int | None:
-    result = subprocess.run(["docker", "compose", "exec", "-T", "cassandra", "nodetool", "compactionstats"],
-                            cwd=ROOT, capture_output=True, timeout=120)
+def pending_compactions(config: str | None = None) -> int | None:
+    command = ["docker"] + (["--config", config] if config else [])
+    try:
+        result = subprocess.run(command + ["compose", "exec", "-T", "cassandra", "nodetool", "compactionstats"],
+                                cwd=ROOT, capture_output=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode:
+        return None
     match = re.search(r"pending tasks\s*:?\s*(\d+)", result.stdout.decode("utf-8", errors="replace"), re.I)
     return int(match.group(1)) if match else None
 
@@ -60,19 +66,21 @@ def main() -> None:
     while (pending := pending_compactions()) not in (0, None) and time.monotonic() < deadline:
         print(f"waiting: {pending} pending Cassandra compactions", flush=True)
         time.sleep(20)
-    if pending not in (0, None):
+    if pending is None:
+        raise SystemExit("BLOCKED: Cassandra compaction status unavailable")
+    if pending != 0:
         raise SystemExit(f"STOPPED: {pending} compactions still pending")
     print("Cassandra: 0 pending compactions", flush=True)
     try:
         step("benchmark main", [PY, "benchmarks/run_benchmarks.py", "--suite", "main", "--campaign", args.campaign,
-                                "--prewarm", str(args.prewarm)])
+                                "--prewarm", str(args.prewarm), "--expected-events", str(args.target)])
         step("API com synchronous_commit=off", [PY, "scripts/run_api.py", "stop"])
         step("API com synchronous_commit=off", [PY, "scripts/run_api.py", "start", "--pg-synchronous-commit", "off"])
         step("benchmark durability", [PY, "benchmarks/run_benchmarks.py", "--suite", "durability",
-                                      "--campaign", args.campaign])
+                                      "--campaign", args.campaign, "--expected-events", str(args.target)])
     finally:
-        subprocess.run([PY, "scripts/run_api.py", "stop"], cwd=ROOT)
-        subprocess.run([PY, "scripts/run_api.py", "start"], cwd=ROOT)
+        step("restaurar API padr?o", [PY, "scripts/run_api.py", "stop"])
+        step("restaurar API padr?o", [PY, "scripts/run_api.py", "start"])
     print(f"\nPASS: scale point {args.target} measured (campaign '{args.campaign}')")
 
 

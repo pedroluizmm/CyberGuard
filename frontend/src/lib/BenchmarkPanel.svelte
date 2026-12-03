@@ -2,7 +2,7 @@
   import BenchmarkChart from './BenchmarkChart.svelte'
   import Icon from './Icon.svelte'
   import { SOURCE_LABEL, SOURCES, type ControlEntry, type Operation, type RunSet, type Writes } from './api'
-  import { fmtBytes, fmtEvents, fmtInt, fmtMs, fmtRatio, fmtShare, fmtUtc } from './format'
+  import { formatPower, fmtBytes, fmtEvents, fmtInt, fmtMs, fmtRatio, fmtShare, fmtUtc } from './format'
 
   // One recorded scenario (historic 1M or one size of the scale campaign). Every value comes from
   // benchmarks/results/summary.json, served read-only by the API; nothing here is measured live.
@@ -11,7 +11,7 @@
   const summary = $derived(set)
   const main = $derived(set.main)
   const env = $derived((main?.environment ?? {}) as Record<string, any>)
-  const size = $derived(Number(env.dataset?.logical_events ?? main?.logical_events ?? 0))
+  const size = $derived((env.dataset?.logical_events ?? main?.logical_events) as number | undefined)
   const reads = $derived(main?.operations ?? [])
   const n1 = $derived(summary?.n1 ? summary.n1.operations : [])
   const cache = $derived((main?.cache?.read_phase ?? null) as Record<string, any> | null)
@@ -46,7 +46,7 @@
       <article class="card hl nosql">
         <p class="hl-kicker"><Icon name="layers" size={15} />Cenário favorável ao NoSQL · E4</p>
         <p class="hl-value">{fmtRatio(rollup.ratio)}<small>{SOURCE_LABEL[rollup.faster]}</small></p>
-        <p class="hl-text">Painel de 7 dias ({fmtInt(rollup.sources.postgresql.items ?? 0)} eventos): {fmtMs(rollup.sources.cassandra.http?.median)} × {fmtMs(rollup.sources.postgresql.http?.median)}.</p>
+        <p class="hl-text">Painel de 7 dias ({rollup.sources.postgresql.items == null ? '—' : fmtInt(rollup.sources.postgresql.items)} eventos): {fmtMs(rollup.sources.cassandra.http?.median)} × {fmtMs(rollup.sources.postgresql.http?.median)}.</p>
         <p class="hl-caveat">Rollup pré-agregado na escrita × agregação na leitura. Mede a pré-agregação, não a velocidade bruta do motor.</p>
       </article>
     {/if}
@@ -88,9 +88,9 @@
     <dl class="protocol">
       <div><dt>Execução</dt><dd class="mono">{main.run_id}</dd><dd class="sub">{fmtUtc(main.finished_at)} UTC · {main.complete ? 'completa' : 'incompleta'}</dd></div>
       <div><dt>Protocolo</dt><dd>{main.protocol.runs} medições + {main.protocol.warmup} aquecimentos</dd><dd class="sub">por operação e banco · pares intercalados, ordem alternada · cache quente{Number(main.protocol.prewarm_passes) ? ` · ${main.protocol.prewarm_passes} passadas de pré-aquecimento descartadas` : ''}</dd></div>
-      <div><dt>Hardware</dt><dd>{env.host?.cpu_model ?? env.host?.processor ?? '—'}</dd><dd class="sub">{env.host?.logical_cpus} CPUs lógicas · {env.host?.ram_total_gib} GiB · VM Docker {env.docker?.vm_cpus} vCPU / {env.docker?.vm_memory_gib} GiB{power ? ` · ${power.on_ac_power ? 'na tomada' : `na bateria (${power.battery_percent}%)`}, plano ${power.power_plan ?? '—'}` : ''}</dd></div>
+      <div><dt>Hardware</dt><dd>{env.host?.cpu_model ?? env.host?.processor ?? 'CPU não registrada'}</dd><dd class="sub">{env.host?.logical_cpus ?? '—'} CPUs lógicas · {env.host?.ram_total_gib ?? '—'} GiB · Docker {env.docker?.vm_cpus ?? '—'} vCPU / {env.docker?.vm_memory_gib ?? '—'} GiB · {formatPower(power)}</dd></div>
       <div><dt>Versões</dt><dd>PostgreSQL {(env.postgresql?.version ?? '').split(' ')[1] ?? '—'} · Cassandra {env.cassandra?.version ?? '—'}</dd><dd class="sub">API {main.protocol.api_build} · leituras canônicas concorrentes = {main.protocol.cassandra_read_concurrency} · 1 nó Cassandra (RF=1)</dd></div>
-      <div><dt>Massa</dt><dd>{fmtInt(size)} eventos lógicos</dd><dd class="sub">{fmtInt(Number(env.postgresql?.events_rows ?? 0))} linhas em events (PG){env.postgresql?.database_bytes ? ` · banco PG ${fmtBytes(Number(env.postgresql.database_bytes))}` : ''}{env.cassandra?.du_bytes?.['/var/lib/cassandra/data/cyberguard'] ? ` · keyspace Cassandra ${fmtBytes(Number(env.cassandra.du_bytes['/var/lib/cassandra/data/cyberguard']))}` : ''}</dd></div>
+      <div><dt>Massa</dt><dd>{size == null ? '—' : fmtInt(size)} eventos lógicos</dd><dd class="sub">{env.postgresql?.events_rows == null ? '—' : fmtInt(Number(env.postgresql.events_rows))} linhas em events (PG){env.postgresql?.database_bytes ? ` · banco PG ${fmtBytes(Number(env.postgresql.database_bytes))}` : ''}{env.cassandra?.du_bytes?.['/var/lib/cassandra/data/cyberguard'] ? ` · keyspace Cassandra ${fmtBytes(Number(env.cassandra.du_bytes['/var/lib/cassandra/data/cyberguard']))}` : ''}</dd></div>
       {#if cache}
         <div><dt>Cache na fase de leitura</dt><dd>PG {fmtShare(cache.postgresql_shared_buffers?.hit_ratio)} · Cassandra {fmtShare(cache.cassandra_key_cache?.hit_ratio)}</dd><dd class="sub">acertos em shared_buffers (PG) e no key cache (Cassandra){diskRead !== null ? ` · leitura de disco dos contêineres: ${fmtBytes(diskRead)}` : ''}</dd></div>
       {/if}
@@ -135,7 +135,7 @@
             <tbody>
               <tr><td>PG · agregação na leitura</td><td class="num">{fmtMs(control.pg_on_read_aggregate_7d?.stats?.median)}</td><td class="num">{fmtMs(control.pg_on_read_aggregate_7d?.stats?.p95)}</td><td class="muted">psql</td></tr>
               <tr><td>PG · view materializada</td><td class="num"><strong>{fmtMs(control.pg_mv_read_7d?.stats?.median)}</strong></td><td class="num">{fmtMs(control.pg_mv_read_7d?.stats?.p95)}</td><td class="muted">psql</td></tr>
-              <tr><td>PG · REFRESH completo ({fmtEvents(size)})</td><td class="num">{fmtMs(control.pg_mv_refresh_full?.stats?.median)}</td><td class="num">{fmtMs(control.pg_mv_refresh_full?.stats?.p95)}</td><td class="muted">psql</td></tr>
+              <tr><td>PG · REFRESH completo ({size == null ? '—' : fmtEvents(size)})</td><td class="num">{fmtMs(control.pg_mv_refresh_full?.stats?.median)}</td><td class="num">{fmtMs(control.pg_mv_refresh_full?.stats?.p95)}</td><td class="muted">psql</td></tr>
               <tr><td>Cassandra · rollup</td><td class="num"><strong>{fmtMs(rollup?.sources.cassandra.db?.median)}</strong></td><td class="num">{fmtMs(rollup?.sources.cassandra.db?.p95)}</td><td class="muted">Server-Timing</td></tr>
             </tbody>
           </table>
@@ -173,7 +173,7 @@
         {#each writeSets as set (set.label)}
           <div class="write-set">
             <h3>{set.label}</h3>
-            <p class="note">{set.note} <span class="mono">{set.run?.run_id} · pool PG {set.run?.protocol.postgres_pool_size ?? 5}</span></p>
+            <p class="note">{set.note} <span class="mono">{set.run?.run_id} · pool PG {set.run?.protocol.postgres_pool_size ?? '—'}</span></p>
             <div class="table-wrap">
               <table class="table">
                 <thead><tr><th>Operação</th>{#each SOURCES as s (s)}<th class="num">{SOURCE_LABEL[s]}</th><th class="num">ops/s</th>{/each}</tr></thead>
@@ -184,7 +184,7 @@
                     <tr><td>{op.toUpperCase()}</td>
                       {#each SOURCES as s (s)}
                         <td class="num">{#if (s === 'postgresql' ? pg < cs : cs < pg)}<strong>{fmtMs(set.w.ops[op][s].latency?.median)}</strong>{:else}{fmtMs(set.w.ops[op][s].latency?.median)}{/if}</td>
-                        <td class="num muted">{fmtInt(Math.round(set.w.ops[op][s].throughput_ops_s?.median ?? 0))}</td>
+                        <td class="num muted">{set.w.ops[op][s].throughput_ops_s ? fmtInt(Math.round(set.w.ops[op][s].throughput_ops_s.median)) : '—'}</td>
                       {/each}
                     </tr>
                   {/each}
@@ -203,7 +203,7 @@
     <ul>
       <li><strong>Um nó Cassandra (RF=1):</strong> não mede escalabilidade horizontal, replicação nem tolerância a falhas.</li>
       <li><strong>Cache quente</strong> e recursos compartilhados e assimétricos (5 GiB × 2 GiB), na mesma máquina.</li>
-      <li><strong>Massa sintética</strong> de {fmtEvents(size)}; valores absolutos variam entre execuções e com o estado do host (energia, processos), os vencedores se repetem.</li>
+      <li><strong>Massa sintética</strong> de {size == null ? '—' : fmtEvents(size)}; valores absolutos variam entre execuções e com o estado do host (energia, processos), os vencedores se repetem.</li>
     </ul>
   </section>
 {/if}

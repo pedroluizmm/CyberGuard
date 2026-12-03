@@ -35,7 +35,7 @@ pub struct Repositories {
 impl Repositories {
     pub fn new(config: Config) -> Self {
         let options = config.postgres.clone().options([
-            ("statement_timeout", "15000"),
+            ("statement_timeout", "24000"),
             ("lock_timeout", "5000"),
             ("synchronous_commit", config.postgres_synchronous_commit),
         ]);

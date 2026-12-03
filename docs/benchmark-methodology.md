@@ -208,7 +208,7 @@ A primeira execução de 1 M (`20261123T193215Z-main`, preservada como **piloto*
 | 1 M | 22/22 (`validate-1000000-20261123T192730Z.json`) | 0 diferenças, 9 978 células (`rollup-check-20261123T192828Z.json`) | `20261123T193439Z-main`, `…193718Z-durability` (piloto `…193215Z-main`) | bateria 62% |
 | 2 M | 22/22 (`validate-2000000-20261123T201732Z.json`) | 0 diferenças, 10 092 células, 2 000 024 eventos (`rollup-check-20261123T201826Z.json`) | `20261123T201831Z-main`, `…202000Z-durability`, réplica `…202101Z-main` (só leituras e E5) | bateria 26% (réplica 23%) |
 
-**2 M é o maior volume carregado e validado.** A ampliação parou por **energia**, não por limite de hardware: o notebook ficou na bateria a tarde toda (62% → 21%), e o watchdog impediu novas cargas abaixo de 22%. Com a massa de 2 M, a VM manteve ≥ 2,78 GiB livres, swap ≤ 28 MiB, disco ≥ 157 GiB livres e nenhum contêiner perto de OOM (detalhes em [verification-task06.md](verification/verification-task06.md)). As duas execuções oficiais rodaram na bateria, acima dos 20% em que o Windows ativa a economia de energia, com o mesmo plano ("Equilibrado").
+**2 M foi o maior volume validado na etapa de 23/11.** A etapa de 24/11 validou 5 M. A ampliação parou por **energia**, não por limite de hardware: o notebook ficou na bateria a tarde toda (62% → 21%), e o watchdog impediu novas cargas abaixo de 22%. Com a massa de 2 M, a VM manteve ≥ 2,78 GiB livres, swap ≤ 28 MiB, disco ≥ 157 GiB livres e nenhum contêiner perto de OOM (detalhes em [verification-task06.md](verification/verification-task06.md)). As duas execuções oficiais rodaram na bateria, acima dos 20% em que o Windows ativa a economia de energia, com o mesmo plano ("Equilibrado").
 
 ### Resultados: mediana HTTP (ms), 30 execuções por banco e volume
 
@@ -292,3 +292,18 @@ Cada execução cria `benchmarks/results/<UTC>-<suite>/` com:
 - `run.json`: estatísticas por operação.
 
 `summary.json` aponta para a última execução completa de cada suíte e é lido pelo dashboard em `/api/benchmarks/summary`.
+
+## Fechamento das campanhas
+
+| Ambiente | Volumes medidos e validados | E4 semanal a 5 M, mediana HTTP PostgreSQL / Cassandra | Execução oficial |
+| --- | --- | --- | --- |
+| Windows 11, Docker Desktop/WSL 2 | 1 M, 2 M e 5 M | 452,647 / 8,409 ms (53,83×) | 20261124T095108Z-main |
+| Arch Linux | 5 M | 396,139 / 3,489 ms (113,54×) | 20261201T213602Z-main |
+
+Em ambos os ambientes, a validação integral dos 5 M passou em 22/22 verificações. Em cada linha, o Cassandra leu seus contadores pré-agregados e o PostgreSQL agregou na leitura. O ambiente Arch dispõe de 12 vCPUs e 15,46 GiB reportados pelo Docker. A medição de energia ficou indisponível nesse ambiente. Os testes de busca por chave e o controle com view materializada continuam documentados nos resultados brutos. A campanha de 20 M no Arch foi interrompida no PostgreSQL, com checkpoint de 17.409.000. O Cassandra registrou checkpoint de 20.000.000. Não há validação integral conjunta nem benchmark desse volume.
+
+Os arquivos históricos preservam o protocolo original. O E5 histórico não registrou uma verificação de frescor anterior à leitura da view. O E6 histórico preserva as latências por operação, mas não gravou a duração de parede por rodada. As execuções registraram o HEAD e a quantidade de arquivos alterados, com identificação incompleta do binário e das fontes efetivamente medidas.
+
+### Protocolo após o fechamento
+
+Antes de cada suíte, com escritores ociosos, o executor exige equivalência integral entre canônico Cassandra, PostgreSQL e rollup, nenhuma intenção pendente e compactações conhecidas e zeradas. O E5 faz REFRESH não cronometrado e compara as células da janela em um mesmo snapshot antes das leituras. O E6 registra duração, tentativas e sucessos por rodada em run.json. A conclusão exige pares completos com tempos e conteúdo equivalente, E5 válido quando aplicável e janela E6 limpa ao final. O ambiente registra SHA-256 do executável, das fontes da API e dos artefatos do protocolo, além do commit.

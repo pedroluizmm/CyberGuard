@@ -686,8 +686,14 @@ alerts_by_severity_day  ((sev, dia), tempo↓)
       document.getElementById('concl-3').innerHTML = `A vantagem <strong>depende da pergunta</strong>: pré-agregado, o PostgreSQL também lê rápido (${ms(c(hi).pg_mv_read_7d)} em ${mi(hi)}), mas cada REFRESH completo custa ${ms(c(hi).pg_mv_refresh_full)}.`
     }
     const keyedHi = keyed.map((o) => at(o, hi)).filter((p) => p && p.faster === 'postgresql').map((p) => p.ratio)
-    if (keyedHi.length) document.getElementById('concl-2').innerHTML = `O <strong>PostgreSQL</strong> venceu as buscas por chave nos dois volumes (${ratio(Math.min(...keyedHi))} a ${ratio(Math.max(...keyedHi))} em ${mi(hi)}) e as escritas quando os dois confirmam antes do fsync.`
+    if (keyedHi.length) document.getElementById('concl-2').innerHTML = `O <strong>PostgreSQL</strong> venceu as buscas por chave nos três volumes Windows (${ratio(Math.min(...keyedHi))} a ${ratio(Math.max(...keyedHi))} em ${mi(hi)}) e as escritas quando os dois confirmam antes do fsync.`
     document.getElementById('closing-sum').innerHTML = `<strong>CyberGuard</strong> · os mesmos ${nf(hi)} eventos em Cassandra e PostgreSQL. Cassandra vence o painel pré-agregado; PostgreSQL vence as buscas por chave. Código, modelos, scripts, resultados brutos e evidências da massa estão no repositório <strong>github.com/pedroluizmm/CyberGuard</strong>.`
+    if (E.arch_e4) {
+      const arch = E.arch_e4
+      document.getElementById('concl-1').innerHTML +=
+        ` No Arch, a 5 M, o painel mediu ${ms(arch.postgresql)} / ${ms(arch.cassandra)} (PG / Cassandra, ${ratio(arch.ratio)}).`
+    }
+    document.getElementById('closing-sum').innerHTML += ' Os checkpoints da tentativa de 20 M no Arch registraram 20 M em Cassandra e 17,409 M em PostgreSQL, sem validação conjunta.'
     document.getElementById('why-note').innerHTML = `<strong>Um nó, uma máquina:</strong> crescer de ${mi(lo)} para ${mi(hi)} eventos mostra como cada modelagem reage ao volume, não escalabilidade horizontal, replicação ou tolerância a falhas.`
   })()
 

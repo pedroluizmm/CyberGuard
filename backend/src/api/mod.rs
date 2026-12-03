@@ -12,7 +12,8 @@ use axum::{
     routing::get,
 };
 use serde::Serialize;
-use std::sync::Arc;
+use sha2::{Digest, Sha256};
+use std::sync::{Arc, OnceLock};
 use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 pub struct AppState {
@@ -37,6 +38,8 @@ const BUILD: &str = if cfg!(debug_assertions) {
 
 #[derive(Serialize)]
 struct Runtime {
+    backend_source_sha256: Option<&'static str>,
+    executable_sha256: Option<&'static str>,
     build: &'static str,
     cassandra_read_concurrency: usize,
     postgres_synchronous_commit: &'static str,
@@ -103,7 +106,16 @@ async fn health() -> ([(header::HeaderName, HeaderValue); 1], Json<Health>) {
 }
 
 async fn runtime(State(state): State<Arc<AppState>>) -> Json<Runtime> {
+    static BINARY_HASH: OnceLock<Option<String>> = OnceLock::new();
+    let hash = BINARY_HASH.get_or_init(|| {
+        let mut file = std::fs::File::open(std::env::current_exe().ok()?).ok()?;
+        let mut digest = Sha256::new();
+        std::io::copy(&mut file, &mut digest).ok()?;
+        Some(format!("{:x}", digest.finalize()))
+    });
     Json(Runtime {
+        backend_source_sha256: option_env!("CYBERGUARD_BACKEND_SHA256"),
+        executable_sha256: hash.as_deref(),
         build: BUILD,
         cassandra_read_concurrency: state.config.cassandra_read_concurrency,
         postgres_synchronous_commit: state.config.postgres_synchronous_commit,

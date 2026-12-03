@@ -46,7 +46,7 @@ impl PostgresStore {
             .bind(id)
             .fetch_optional(&self.pool)
             .await
-            .map_err(|_| Error::Unavailable)?;
+            .map_err(Error::postgres)?;
         decode(row.ok_or(Error::NotFound)?)
     }
 
@@ -55,7 +55,7 @@ impl PostgresStore {
             .bind(id)
             .fetch_optional(&mut **tx)
             .await
-            .map_err(|_| Error::Unavailable)?
+            .map_err(Error::postgres)?
             .ok_or(Error::NotFound)
     }
 
@@ -65,7 +65,7 @@ impl PostgresStore {
             .bind(id)
             .fetch_optional(&mut **tx)
             .await
-            .map_err(|_| Error::Unavailable)?
+            .map_err(Error::postgres)?
             .map(decode)
             .transpose()
     }
@@ -73,12 +73,12 @@ impl PostgresStore {
     pub async fn create(&self, event: Event) -> Result<(Event, bool)> {
         let d = &event.data;
         let id = d.id()?;
-        let mut tx = self.pool.begin().await.map_err(|_| Error::Unavailable)?;
+        let mut tx = self.pool.begin().await.map_err(Error::postgres)?;
         sqlx::query("INSERT INTO event_registry(event_id) VALUES($1) ON CONFLICT DO NOTHING")
             .bind(id)
             .execute(&mut *tx)
             .await
-            .map_err(|_| Error::Unavailable)?;
+            .map_err(Error::postgres)?;
         if Self::lock(&mut tx, id).await? {
             return Err(Error::Conflict);
         }
@@ -86,24 +86,24 @@ impl PostgresStore {
             if current != event {
                 return Err(Error::Conflict);
             }
-            tx.commit().await.map_err(|_| Error::Unavailable)?;
+            tx.commit().await.map_err(Error::postgres)?;
             return Ok((current, false));
         }
         sqlx::query("INSERT INTO devices(device_id) VALUES($1) ON CONFLICT DO NOTHING")
             .bind(&d.device_id)
             .execute(&mut *tx)
             .await
-            .map_err(|_| Error::Unavailable)?;
+            .map_err(Error::postgres)?;
         sqlx::query("INSERT INTO events(event_id,occurred_at,event_date,device_id,source_ip,category,event_type,severity,outcome,message,metadata,revision) VALUES($1,$2,$3,$4,$5::inet,$6,$7,$8,$9,$10,$11,$12)")
             .bind(id).bind(d.time()?).bind(d.day()?).bind(&d.device_id).bind(&d.source_ip)
             .bind(&d.category).bind(&d.event_type).bind(d.severity).bind(&d.outcome).bind(&d.message).bind(&d.metadata).bind(event.revision)
-            .execute(&mut *tx).await.map_err(|_| Error::Unavailable)?;
-        tx.commit().await.map_err(|_| Error::Unavailable)?;
+            .execute(&mut *tx).await.map_err(Error::postgres)?;
+        tx.commit().await.map_err(Error::postgres)?;
         Ok((event, true))
     }
 
     pub async fn update(&self, id: Uuid, update: &UpdateEvent) -> Result<Event> {
-        let mut tx = self.pool.begin().await.map_err(|_| Error::Unavailable)?;
+        let mut tx = self.pool.begin().await.map_err(Error::postgres)?;
         if Self::lock(&mut tx, id).await? {
             return Err(Error::NotFound);
         }
@@ -120,14 +120,14 @@ impl PostgresStore {
             .bind(id)
             .execute(&mut *tx)
             .await
-            .map_err(|_| Error::Unavailable)?;
+            .map_err(Error::postgres)?;
         }
-        tx.commit().await.map_err(|_| Error::Unavailable)?;
+        tx.commit().await.map_err(Error::postgres)?;
         Ok(next)
     }
 
     pub async fn delete(&self, id: Uuid, revision: i64) -> Result<()> {
-        let mut tx = self.pool.begin().await.map_err(|_| Error::Unavailable)?;
+        let mut tx = self.pool.begin().await.map_err(Error::postgres)?;
         if !Self::lock(&mut tx, id).await? {
             let current = Self::get_locked(&mut tx, id).await?.ok_or(Error::Corrupt)?;
             if current.revision != revision {
@@ -137,14 +137,14 @@ impl PostgresStore {
                 .bind(id)
                 .execute(&mut *tx)
                 .await
-                .map_err(|_| Error::Unavailable)?;
+                .map_err(Error::postgres)?;
             sqlx::query("UPDATE event_registry SET deleted=true WHERE event_id=$1")
                 .bind(id)
                 .execute(&mut *tx)
                 .await
-                .map_err(|_| Error::Unavailable)?;
+                .map_err(Error::postgres)?;
         }
-        tx.commit().await.map_err(|_| Error::Unavailable)?;
+        tx.commit().await.map_err(Error::postgres)?;
         Ok(())
     }
 
@@ -154,7 +154,7 @@ impl PostgresStore {
                 .bind(id)
                 .fetch_optional(&self.pool)
                 .await
-                .map_err(|_| Error::Unavailable)?
+                .map_err(Error::postgres)?
                 .ok_or(Error::NotFound)?;
         Ok(if deleted { "deleted" } else { "active" })
     }
@@ -184,7 +184,7 @@ impl PostgresStore {
         statement
             .fetch_all(&self.pool)
             .await
-            .map_err(|_| Error::Unavailable)?
+            .map_err(Error::postgres)?
             .into_iter()
             .map(|row| {
                 Ok(Cell {
@@ -220,7 +220,7 @@ impl PostgresStore {
             .bind((q.page_size + 1) as i64)
             .fetch_all(&self.pool)
             .await
-            .map_err(|_| Error::Unavailable)?
+            .map_err(Error::postgres)?
             .into_iter()
             .map(decode)
             .collect()

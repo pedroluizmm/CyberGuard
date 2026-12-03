@@ -1,0 +1,3392 @@
+{
+ "_aviso": "Gerado por scripts/extract_data.py a partir de evidências versionadas; não editar à mão.",
+ "generated_from": [
+  "benchmarks/results/summary.json",
+  "benchmarks/results/<run>/raw.csv",
+  "data/bulk/reports",
+  "data/bulk/cyberguard-bulk-v1.manifest-5000000.json"
+ ],
+ "summary_generated_at": "2026-12-02T21:15:29.442Z",
+ "excluded_runs": [
+  {
+   "run_id": "20261124T093539Z-main",
+   "reason": "5 M medido com a VM do Docker degradada após suspensão do notebook (02:56-04:21): /api/health em 5,2 ms (normal ~1 ms), READ 4,8-6,8x mais lento dentro dos dois bancos com 100% de acertos de cache e 0 byte lido do disco. Repetido após reiniciar o Docker Desktop."
+  },
+  {
+   "run_id": "20261124T094414Z-durability",
+   "reason": "Mesma condição degradada da execução 20261124T093539Z-main (E6 com synchronous_commit=off). Repetido após reiniciar o Docker Desktop."
+  }
+ ],
+ "windows": {
+  "sizes": [
+   {
+    "n": 1000000,
+    "main_run": "20261123T193439Z-main",
+    "durability_run": "20261123T193718Z-durability",
+    "replicates": [],
+    "pilots": [
+     "20261123T193215Z-main"
+    ],
+    "protocol": {
+     "warmup": 5,
+     "runs": 30,
+     "prewarm_passes": 30,
+     "order": "pares intercalados, ordem alternada",
+     "cassandra_read_concurrency": 32,
+     "postgres_synchronous_commit": "on"
+    },
+    "host": {
+     "os": "Windows-11-10.0.26200-SP0",
+     "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+     "logical_cpus": 22,
+     "physical_cpus": 16,
+     "ram_total_gib": 15.37,
+     "ram_available_gib": 1.58,
+     "python": "3.13.6",
+     "cpu_model": "Intel(R) Core(TM) Ultra 7 155H"
+    },
+    "docker": {
+     "server_version": "29.4.3",
+     "vm_cpus": 22,
+     "vm_memory_gib": 7.44,
+     "os": "Docker Desktop"
+    },
+    "containers": {
+     "cyberguard-postgresql-1": {
+      "image": "postgres:17.11-bookworm"
+     },
+     "cyberguard-cassandra-1": {
+      "image": "cassandra:5.0.9"
+     },
+     "cyberguard-api": {
+      "image": "rust:1.99.1-slim-bookworm"
+     }
+    },
+    "pg_version": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2)",
+    "cs_version": "5.0.9",
+    "pg_settings": {
+     "effective_cache_size": "4GB",
+     "fsync": "on",
+     "jit": "on",
+     "maintenance_work_mem": "64MB",
+     "max_connections": "100",
+     "max_parallel_workers_per_gather": "2",
+     "random_page_cost": "4",
+     "shared_buffers": "512MB",
+     "synchronous_commit": "on",
+     "wal_level": "replica",
+     "work_mem": "4MB"
+    },
+    "cs_settings": {
+     "commitlog_sync": "periodic",
+     "commitlog_sync_period": "10000ms",
+     "concurrent_reads": "32",
+     "concurrent_writes": "32",
+     "file_cache_size": "512MiB",
+     "key_cache_size": "100MiB",
+     "memtable_heap_space": "512MiB",
+     "row_cache_size": "0MiB"
+    },
+    "storage": {
+     "pg_database_bytes": 799110835,
+     "pg_events_bytes": 697516032,
+     "cs_keyspace_bytes": 330411810,
+     "cs_system_bytes": 2000227,
+     "cs_commitlog_bytes": 67108864
+    },
+    "cache": {
+     "pg_hit_ratio": 1.0,
+     "cs_key_cache_hit_ratio": 0.9885,
+     "disk_read_bytes": {
+      "cyberguard-api": 0,
+      "cyberguard-postgresql-1": 0,
+      "cyberguard-cassandra-1": 0
+     }
+    }
+   },
+   {
+    "n": 2000000,
+    "main_run": "20261123T201831Z-main",
+    "durability_run": "20261123T202000Z-durability",
+    "replicates": [
+     {
+      "run_id": "20261123T202101Z-main",
+      "finished_at": "2026-11-23T20:22:22.883Z",
+      "power": {
+       "on_ac_power": false,
+       "battery_percent": 24,
+       "cpu_mhz_current": 1400,
+       "cpu_mhz_max": 1400,
+       "power_plan": "Equilibrado"
+      },
+      "operations": {
+       "e1_read_by_id": {
+        "postgresql": 2.351,
+        "cassandra": 2.886,
+        "faster": "postgresql",
+        "ratio": 1.23
+       },
+       "q1_device_hot_page": {
+        "postgresql": 5.426,
+        "cassandra": 10.8,
+        "faster": "postgresql",
+        "ratio": 1.99
+       },
+       "q1_device_hot_10pages": {
+        "postgresql": 37.341,
+        "cassandra": 99.531,
+        "faster": "postgresql",
+        "ratio": 2.67
+       },
+       "q1_device_cold_page": {
+        "postgresql": 4.486,
+        "cassandra": 13.579,
+        "faster": "postgresql",
+        "ratio": 3.03
+       },
+       "q2_ip_hot_page": {
+        "postgresql": 3.855,
+        "cassandra": 9.919,
+        "faster": "postgresql",
+        "ratio": 2.57
+       },
+       "q3_alerts_page": {
+        "postgresql": 3.79,
+        "cassandra": 8.097,
+        "faster": "postgresql",
+        "ratio": 2.14
+       },
+       "overview_7d": {
+        "postgresql": 197.558,
+        "cassandra": 5.52,
+        "faster": "cassandra",
+        "ratio": 35.79
+       },
+       "overview_1d": {
+        "postgresql": 44.007,
+        "cassandra": 3.892,
+        "faster": "cassandra",
+        "ratio": 11.31
+       },
+       "overview_7d_alerts": {
+        "postgresql": 114.334,
+        "cassandra": 6.623,
+        "faster": "cassandra",
+        "ratio": 17.26
+       }
+      }
+     },
+     {
+      "run_id": "20261124T034929Z-main",
+      "finished_at": "2026-11-24T03:50:37.844Z",
+      "power": {
+       "on_ac_power": true,
+       "battery_percent": 79,
+       "cpu_mhz_current": 1400,
+       "cpu_mhz_max": 1400,
+       "power_plan": "Equilibrado"
+      },
+      "operations": {
+       "e1_read_by_id": {
+        "postgresql": 1.584,
+        "cassandra": 1.897,
+        "faster": "postgresql",
+        "ratio": 1.2
+       },
+       "q1_device_hot_page": {
+        "postgresql": 3.545,
+        "cassandra": 7.422,
+        "faster": "postgresql",
+        "ratio": 2.09
+       },
+       "q1_device_hot_10pages": {
+        "postgresql": 38.279,
+        "cassandra": 91.038,
+        "faster": "postgresql",
+        "ratio": 2.38
+       },
+       "q1_device_cold_page": {
+        "postgresql": 4.239,
+        "cassandra": 14.349,
+        "faster": "postgresql",
+        "ratio": 3.38
+       },
+       "q2_ip_hot_page": {
+        "postgresql": 4.857,
+        "cassandra": 12.143,
+        "faster": "postgresql",
+        "ratio": 2.5
+       },
+       "q3_alerts_page": {
+        "postgresql": 4.427,
+        "cassandra": 8.693,
+        "faster": "postgresql",
+        "ratio": 1.96
+       },
+       "overview_7d": {
+        "postgresql": 162.876,
+        "cassandra": 4.837,
+        "faster": "cassandra",
+        "ratio": 33.67
+       },
+       "overview_1d": {
+        "postgresql": 23.763,
+        "cassandra": 2.223,
+        "faster": "cassandra",
+        "ratio": 10.69
+       },
+       "overview_7d_alerts": {
+        "postgresql": 65.252,
+        "cassandra": 3.946,
+        "faster": "cassandra",
+        "ratio": 16.54
+       }
+      }
+     }
+    ],
+    "pilots": [],
+    "protocol": {
+     "warmup": 5,
+     "runs": 30,
+     "prewarm_passes": 30,
+     "order": "pares intercalados, ordem alternada",
+     "cassandra_read_concurrency": 32,
+     "postgres_synchronous_commit": "on"
+    },
+    "host": {
+     "os": "Windows-11-10.0.26200-SP0",
+     "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+     "logical_cpus": 22,
+     "physical_cpus": 16,
+     "ram_total_gib": 15.37,
+     "ram_available_gib": 1.44,
+     "python": "3.13.6",
+     "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+     "power": {
+      "on_ac_power": false,
+      "battery_percent": 26,
+      "cpu_mhz_current": 1400,
+      "cpu_mhz_max": 1400,
+      "power_plan": "Equilibrado"
+     }
+    },
+    "docker": {
+     "server_version": "29.4.3",
+     "vm_cpus": 22,
+     "vm_memory_gib": 7.44,
+     "os": "Docker Desktop"
+    },
+    "containers": {
+     "cyberguard-postgresql-1": {
+      "image": "postgres:17.11-bookworm"
+     },
+     "cyberguard-cassandra-1": {
+      "image": "cassandra:5.0.9"
+     },
+     "cyberguard-api": {
+      "image": "rust:1.99.1-slim-bookworm"
+     }
+    },
+    "pg_version": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2)",
+    "cs_version": "5.0.9",
+    "pg_settings": {
+     "effective_cache_size": "4GB",
+     "fsync": "on",
+     "jit": "on",
+     "maintenance_work_mem": "64MB",
+     "max_connections": "100",
+     "max_parallel_workers_per_gather": "2",
+     "random_page_cost": "4",
+     "shared_buffers": "512MB",
+     "synchronous_commit": "on",
+     "wal_level": "replica",
+     "work_mem": "4MB"
+    },
+    "cs_settings": {
+     "commitlog_sync": "periodic",
+     "commitlog_sync_period": "10000ms",
+     "concurrent_reads": "32",
+     "concurrent_writes": "32",
+     "file_cache_size": "512MiB",
+     "key_cache_size": "100MiB",
+     "memtable_heap_space": "512MiB",
+     "row_cache_size": "0MiB"
+    },
+    "storage": {
+     "pg_database_bytes": 1591178931,
+     "pg_events_bytes": 1397063680,
+     "cs_keyspace_bytes": 662434619,
+     "cs_system_bytes": 99518531,
+     "cs_commitlog_bytes": 2181038080
+    },
+    "cache": {
+     "pg_hit_ratio": 1.0,
+     "cs_key_cache_hit_ratio": 0.9706,
+     "disk_read_bytes": {
+      "cyberguard-api": 4000,
+      "cyberguard-postgresql-1": 0,
+      "cyberguard-cassandra-1": 10000000
+     }
+    }
+   },
+   {
+    "n": 5000000,
+    "main_run": "20261124T095108Z-main",
+    "durability_run": "20261124T095354Z-durability",
+    "replicates": [
+     {
+      "run_id": "20261124T095430Z-main",
+      "finished_at": "2026-11-24T09:56:46.899Z",
+      "power": {
+       "on_ac_power": false,
+       "battery_percent": 75,
+       "cpu_mhz_current": 1400,
+       "cpu_mhz_max": 1400,
+       "power_plan": "Equilibrado"
+      },
+      "operations": {
+       "e1_read_by_id": {
+        "postgresql": 1.191,
+        "cassandra": 1.246,
+        "faster": "postgresql",
+        "ratio": 1.05
+       },
+       "q1_device_hot_page": {
+        "postgresql": 3.51,
+        "cassandra": 8.394,
+        "faster": "postgresql",
+        "ratio": 2.39
+       },
+       "q1_device_hot_10pages": {
+        "postgresql": 33.416,
+        "cassandra": 91.32,
+        "faster": "postgresql",
+        "ratio": 2.73
+       },
+       "q1_device_cold_page": {
+        "postgresql": 4.938,
+        "cassandra": 12.105,
+        "faster": "postgresql",
+        "ratio": 2.45
+       },
+       "q2_ip_hot_page": {
+        "postgresql": 4.762,
+        "cassandra": 12.884,
+        "faster": "postgresql",
+        "ratio": 2.71
+       },
+       "q3_alerts_page": {
+        "postgresql": 4.499,
+        "cassandra": 8.744,
+        "faster": "postgresql",
+        "ratio": 1.94
+       },
+       "overview_7d": {
+        "postgresql": 459.043,
+        "cassandra": 8.819,
+        "faster": "cassandra",
+        "ratio": 52.05
+       },
+       "overview_1d": {
+        "postgresql": 90.826,
+        "cassandra": 4.488,
+        "faster": "cassandra",
+        "ratio": 20.24
+       },
+       "overview_7d_alerts": {
+        "postgresql": 299.71,
+        "cassandra": 7.83,
+        "faster": "cassandra",
+        "ratio": 38.28
+       }
+      }
+     }
+    ],
+    "pilots": [],
+    "protocol": {
+     "warmup": 5,
+     "runs": 30,
+     "prewarm_passes": 30,
+     "order": "pares intercalados, ordem alternada",
+     "cassandra_read_concurrency": 32,
+     "postgres_synchronous_commit": "on"
+    },
+    "host": {
+     "os": "Windows-11-10.0.26200-SP0",
+     "processor": "Intel64 Family 6 Model 170 Stepping 4, GenuineIntel",
+     "logical_cpus": 22,
+     "physical_cpus": 16,
+     "ram_total_gib": 15.37,
+     "ram_available_gib": 0.27,
+     "python": "3.13.6",
+     "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+     "power": {
+      "on_ac_power": false,
+      "battery_percent": 77,
+      "cpu_mhz_current": 1400,
+      "cpu_mhz_max": 1400,
+      "power_plan": "Equilibrado"
+     }
+    },
+    "docker": {
+     "server_version": "29.4.3",
+     "vm_cpus": 22,
+     "vm_memory_gib": 7.44,
+     "os": "Docker Desktop"
+    },
+    "containers": {
+     "cyberguard-postgresql-1": {
+      "image": "postgres:17.11-bookworm"
+     },
+     "cyberguard-cassandra-1": {
+      "image": "cassandra:5.0.9"
+     },
+     "cyberguard-api": {
+      "image": "rust:1.99.1-slim-bookworm"
+     }
+    },
+    "pg_version": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2)",
+    "cs_version": "5.0.9",
+    "pg_settings": {
+     "effective_cache_size": "4GB",
+     "fsync": "on",
+     "jit": "on",
+     "maintenance_work_mem": "64MB",
+     "max_connections": "100",
+     "max_parallel_workers_per_gather": "2",
+     "random_page_cost": "4",
+     "shared_buffers": "512MB",
+     "synchronous_commit": "on",
+     "wal_level": "replica",
+     "work_mem": "4MB"
+    },
+    "cs_settings": {
+     "commitlog_sync": "periodic",
+     "commitlog_sync_period": "10000ms",
+     "concurrent_reads": "32",
+     "concurrent_writes": "32",
+     "file_cache_size": "512MiB",
+     "key_cache_size": "100MiB",
+     "memtable_heap_space": "512MiB",
+     "row_cache_size": "0MiB"
+    },
+    "storage": {
+     "pg_database_bytes": 4060837555,
+     "pg_events_bytes": 3588169728,
+     "cs_keyspace_bytes": 1654048924,
+     "cs_system_bytes": 405782337,
+     "cs_commitlog_bytes": 67108864
+    },
+    "cache": {
+     "pg_hit_ratio": 1.0,
+     "cs_key_cache_hit_ratio": 0.9471,
+     "disk_read_bytes": {
+      "cyberguard-api": 0,
+      "cyberguard-postgresql-1": 10000000,
+      "cyberguard-cassandra-1": 94000000
+     }
+    }
+   }
+  ],
+  "ops": [
+   {
+    "id": "e1_read_by_id",
+    "exp": "E1",
+    "label": "READ por UUID",
+    "class": "chave",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "postgresql",
+      "ratio": 1.07,
+      "equivalent": true,
+      "iqr_separated": false,
+      "covered": null,
+      "pg": {
+       "median": 1.639,
+       "p25": 1.449,
+       "p75": 1.851,
+       "p95": 2.571,
+       "n": 30,
+       "db": 0.528
+      },
+      "cs": {
+       "median": 1.76,
+       "p25": 1.599,
+       "p75": 2.329,
+       "p95": 3.686,
+       "n": 30,
+       "db": 0.733
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "postgresql",
+      "ratio": 1.42,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": null,
+      "pg": {
+       "median": 1.674,
+       "p25": 1.55,
+       "p75": 1.899,
+       "p95": 2.127,
+       "n": 30,
+       "db": 0.526
+      },
+      "cs": {
+       "median": 2.383,
+       "p25": 1.904,
+       "p75": 2.843,
+       "p95": 3.692,
+       "n": 30,
+       "db": 1.083
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 2.351,
+        "cassandra": 2.886,
+        "faster": "postgresql",
+        "ratio": 1.23
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 1.584,
+        "cassandra": 1.897,
+        "faster": "postgresql",
+        "ratio": 1.2
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 1.29,
+      "equivalent": true,
+      "iqr_separated": false,
+      "covered": null,
+      "pg": {
+       "median": 2.16,
+       "p25": 1.981,
+       "p75": 2.599,
+       "p95": 3.104,
+       "n": 30,
+       "db": 1.048
+      },
+      "cs": {
+       "median": 2.794,
+       "p25": 2.479,
+       "p75": 3.128,
+       "p95": 3.787,
+       "n": 30,
+       "db": 1.587
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 1.191,
+        "cassandra": 1.246,
+        "faster": "postgresql",
+        "ratio": 1.05
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "q1_device_hot_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo · página de 100",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "postgresql",
+      "ratio": 2.2,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 13478,
+      "pg": {
+       "median": 3.881,
+       "p25": 3.526,
+       "p75": 4.332,
+       "p95": 5.344,
+       "n": 30,
+       "db": 1.812
+      },
+      "cs": {
+       "median": 8.527,
+       "p25": 8.002,
+       "p75": 9.245,
+       "p95": 9.848,
+       "n": 30,
+       "db": 5.957
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "postgresql",
+      "ratio": 1.98,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 27136,
+      "pg": {
+       "median": 4.152,
+       "p25": 3.853,
+       "p75": 4.825,
+       "p95": 5.44,
+       "n": 30,
+       "db": 1.92
+      },
+      "cs": {
+       "median": 8.206,
+       "p25": 7.581,
+       "p75": 8.905,
+       "p95": 9.74,
+       "n": 30,
+       "db": 5.581
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 5.426,
+        "cassandra": 10.8,
+        "faster": "postgresql",
+        "ratio": 1.99
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 3.545,
+        "cassandra": 7.422,
+        "faster": "postgresql",
+        "ratio": 2.09
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.33,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 67624,
+      "pg": {
+       "median": 3.739,
+       "p25": 3.405,
+       "p75": 4.078,
+       "p95": 4.868,
+       "n": 30,
+       "db": 1.636
+      },
+      "cs": {
+       "median": 8.729,
+       "p25": 8.135,
+       "p75": 9.67,
+       "p95": 23.4,
+       "n": 30,
+       "db": 5.899
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 3.51,
+        "cassandra": 8.394,
+        "faster": "postgresql",
+        "ratio": 2.39
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "q1_device_hot_10pages",
+    "exp": "E2",
+    "label": "Q1 dispositivo · 10 páginas",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "postgresql",
+      "ratio": 2.94,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 13478,
+      "pg": {
+       "median": 32.287,
+       "p25": 29.447,
+       "p75": 34.078,
+       "p95": 37.268,
+       "n": 30,
+       "db": 15.467
+      },
+      "cs": {
+       "median": 94.975,
+       "p25": 91.638,
+       "p75": 98.739,
+       "p95": 108.875,
+       "n": 30,
+       "db": 64.931
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "postgresql",
+      "ratio": 2.85,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 27136,
+      "pg": {
+       "median": 31.748,
+       "p25": 30.097,
+       "p75": 34.158,
+       "p95": 35.894,
+       "n": 30,
+       "db": 14.861
+      },
+      "cs": {
+       "median": 90.41,
+       "p25": 87.377,
+       "p75": 95.335,
+       "p95": 102.347,
+       "n": 30,
+       "db": 58.62
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 37.341,
+        "cassandra": 99.531,
+        "faster": "postgresql",
+        "ratio": 2.67
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 38.279,
+        "cassandra": 91.038,
+        "faster": "postgresql",
+        "ratio": 2.38
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.58,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 67624,
+      "pg": {
+       "median": 37.162,
+       "p25": 32.45,
+       "p75": 42.495,
+       "p95": 54.324,
+       "n": 30,
+       "db": 15.425
+      },
+      "cs": {
+       "median": 95.823,
+       "p25": 90.421,
+       "p75": 103.609,
+       "p95": 111.191,
+       "n": 30,
+       "db": 60.087
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 33.416,
+        "cassandra": 91.32,
+        "faster": "postgresql",
+        "ratio": 2.73
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "q1_device_cold_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo pouco ativo",
+    "class": "resposta_crescente",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "postgresql",
+      "ratio": 3.66,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 54,
+      "pg": {
+       "median": 3.079,
+       "p25": 2.64,
+       "p75": 3.354,
+       "p95": 4.439,
+       "n": 30,
+       "db": 1.28
+      },
+      "cs": {
+       "median": 11.26,
+       "p25": 10.587,
+       "p75": 11.828,
+       "p95": 13.141,
+       "n": 30,
+       "db": 9.103
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "postgresql",
+      "ratio": 3.5,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 113,
+      "pg": {
+       "median": 3.704,
+       "p25": 3.331,
+       "p75": 4.149,
+       "p95": 4.977,
+       "n": 30,
+       "db": 1.784
+      },
+      "cs": {
+       "median": 12.972,
+       "p25": 12.554,
+       "p75": 13.3,
+       "p95": 14.047,
+       "n": 30,
+       "db": 10.181
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 4.486,
+        "cassandra": 13.579,
+        "faster": "postgresql",
+        "ratio": 3.03
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 4.239,
+        "cassandra": 14.349,
+        "faster": "postgresql",
+        "ratio": 3.38
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.44,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 317,
+      "pg": {
+       "median": 4.615,
+       "p25": 4.003,
+       "p75": 5.21,
+       "p95": 5.815,
+       "n": 30,
+       "db": 1.816
+      },
+      "cs": {
+       "median": 11.251,
+       "p25": 10.653,
+       "p75": 11.884,
+       "p95": 14.619,
+       "n": 30,
+       "db": 7.9
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 4.938,
+        "cassandra": 12.105,
+        "faster": "postgresql",
+        "ratio": 2.45
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "q2_ip_hot_page",
+    "exp": "E3",
+    "label": "Q2 IP de campanha · página",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "postgresql",
+      "ratio": 2.4,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 11522,
+      "pg": {
+       "median": 4.848,
+       "p25": 3.958,
+       "p75": 5.532,
+       "p95": 6.672,
+       "n": 30,
+       "db": 2.118
+      },
+      "cs": {
+       "median": 11.64,
+       "p25": 10.94,
+       "p75": 13.134,
+       "p95": 16.437,
+       "n": 30,
+       "db": 8.802
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "postgresql",
+      "ratio": 2.67,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 23124,
+      "pg": {
+       "median": 3.97,
+       "p25": 3.377,
+       "p75": 4.261,
+       "p95": 5.322,
+       "n": 30,
+       "db": 1.841
+      },
+      "cs": {
+       "median": 10.584,
+       "p25": 10.18,
+       "p75": 10.961,
+       "p95": 11.947,
+       "n": 30,
+       "db": 7.7
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 3.855,
+        "cassandra": 9.919,
+        "faster": "postgresql",
+        "ratio": 2.57
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 4.857,
+        "cassandra": 12.143,
+        "faster": "postgresql",
+        "ratio": 2.5
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.45,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 57694,
+      "pg": {
+       "median": 5.312,
+       "p25": 4.817,
+       "p75": 5.88,
+       "p95": 6.327,
+       "n": 30,
+       "db": 2.229
+      },
+      "cs": {
+       "median": 13.022,
+       "p25": 11.838,
+       "p75": 14.038,
+       "p95": 15.882,
+       "n": 30,
+       "db": 9.369
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 4.762,
+        "cassandra": 12.884,
+        "faster": "postgresql",
+        "ratio": 2.71
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "q3_alerts_page",
+    "exp": "E3",
+    "label": "Q3 alertas sev. 3 · página",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "postgresql",
+      "ratio": 2.03,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 2476,
+      "pg": {
+       "median": 3.934,
+       "p25": 3.568,
+       "p75": 4.425,
+       "p95": 5.058,
+       "n": 30,
+       "db": 1.769
+      },
+      "cs": {
+       "median": 7.974,
+       "p25": 7.659,
+       "p75": 8.8,
+       "p95": 9.775,
+       "n": 30,
+       "db": 5.339
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "postgresql",
+      "ratio": 1.93,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 4929,
+      "pg": {
+       "median": 4.008,
+       "p25": 3.672,
+       "p75": 4.461,
+       "p95": 4.941,
+       "n": 30,
+       "db": 1.719
+      },
+      "cs": {
+       "median": 7.717,
+       "p25": 7.077,
+       "p75": 8.763,
+       "p95": 9.958,
+       "n": 30,
+       "db": 5.268
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 3.79,
+        "cassandra": 8.097,
+        "faster": "postgresql",
+        "ratio": 2.14
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 4.427,
+        "cassandra": 8.693,
+        "faster": "postgresql",
+        "ratio": 1.96
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 1.84,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 12285,
+      "pg": {
+       "median": 4.583,
+       "p25": 4.235,
+       "p75": 4.916,
+       "p95": 5.536,
+       "n": 30,
+       "db": 1.84
+      },
+      "cs": {
+       "median": 8.448,
+       "p25": 8.15,
+       "p75": 9.534,
+       "p95": 10.749,
+       "n": 30,
+       "db": 5.622
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 4.499,
+        "cassandra": 8.744,
+        "faster": "postgresql",
+        "ratio": 1.94
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "overview_7d",
+    "exp": "E4",
+    "label": "Painel · 7 dias",
+    "class": "agregacao",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "cassandra",
+      "ratio": 14.83,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 244881,
+      "pg": {
+       "median": 90.783,
+       "p25": 87.273,
+       "p75": 99.28,
+       "p95": 110.275,
+       "n": 30,
+       "db": 88.063
+      },
+      "cs": {
+       "median": 6.12,
+       "p25": 5.324,
+       "p75": 6.827,
+       "p95": 9.111,
+       "n": 30,
+       "db": 3.142
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "cassandra",
+      "ratio": 21.87,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 489346,
+      "pg": {
+       "median": 173.476,
+       "p25": 161.378,
+       "p75": 203.397,
+       "p95": 218.31,
+       "n": 30,
+       "db": 170.743
+      },
+      "cs": {
+       "median": 7.931,
+       "p25": 6.889,
+       "p75": 11.787,
+       "p95": 13.297,
+       "n": 30,
+       "db": 3.635
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 197.558,
+        "cassandra": 5.52,
+        "faster": "cassandra",
+        "ratio": 35.79
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 162.876,
+        "cassandra": 4.837,
+        "faster": "cassandra",
+        "ratio": 33.67
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "cassandra",
+      "ratio": 53.83,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 1224610,
+      "pg": {
+       "median": 452.647,
+       "p25": 423.872,
+       "p75": 485.468,
+       "p95": 530.026,
+       "n": 30,
+       "db": 450.015
+      },
+      "cs": {
+       "median": 8.409,
+       "p25": 7.061,
+       "p75": 9.484,
+       "p95": 12.467,
+       "n": 30,
+       "db": 4.442
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 459.043,
+        "cassandra": 8.819,
+        "faster": "cassandra",
+        "ratio": 52.05
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "overview_1d",
+    "exp": "E4",
+    "label": "Painel · 1 dia",
+    "class": "agregacao",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "cassandra",
+      "ratio": 6.07,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 48193,
+      "pg": {
+       "median": 17.502,
+       "p25": 16.711,
+       "p75": 18.35,
+       "p95": 22.21,
+       "n": 30,
+       "db": 15.848
+      },
+      "cs": {
+       "median": 2.883,
+       "p25": 2.581,
+       "p75": 3.357,
+       "p95": 3.859,
+       "n": 30,
+       "db": 1.536
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "cassandra",
+      "ratio": 9.77,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 96707,
+      "pg": {
+       "median": 42.915,
+       "p25": 41.16,
+       "p75": 45.75,
+       "p95": 49.907,
+       "n": 30,
+       "db": 40.371
+      },
+      "cs": {
+       "median": 4.391,
+       "p25": 3.781,
+       "p75": 5.12,
+       "p95": 5.944,
+       "n": 30,
+       "db": 2.247
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 44.007,
+        "cassandra": 3.892,
+        "faster": "cassandra",
+        "ratio": 11.31
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 23.763,
+        "cassandra": 2.223,
+        "faster": "cassandra",
+        "ratio": 10.69
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "cassandra",
+      "ratio": 22.27,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 241493,
+      "pg": {
+       "median": 88.609,
+       "p25": 85.982,
+       "p75": 97.312,
+       "p95": 103.169,
+       "n": 30,
+       "db": 86.388
+      },
+      "cs": {
+       "median": 3.979,
+       "p25": 3.383,
+       "p75": 4.865,
+       "p95": 5.529,
+       "n": 30,
+       "db": 2.152
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 90.826,
+        "cassandra": 4.488,
+        "faster": "cassandra",
+        "ratio": 20.24
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "overview_7d_alerts",
+    "exp": "E4",
+    "label": "Painel · 7 dias, só alertas",
+    "class": "agregacao",
+    "points": [
+     {
+      "n": 1000000,
+      "faster": "cassandra",
+      "ratio": 9.05,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 19758,
+      "pg": {
+       "median": 53.431,
+       "p25": 47.99,
+       "p75": 57.95,
+       "p95": 60.368,
+       "n": 30,
+       "db": 50.238
+      },
+      "cs": {
+       "median": 5.905,
+       "p25": 5.388,
+       "p75": 6.608,
+       "p95": 7.712,
+       "n": 30,
+       "db": 3.013
+      },
+      "replicates": []
+     },
+     {
+      "n": 2000000,
+      "faster": "cassandra",
+      "ratio": 15.39,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 39265,
+      "pg": {
+       "median": 90.429,
+       "p25": 86.234,
+       "p75": 96.697,
+       "p95": 107.266,
+       "n": 30,
+       "db": 87.846
+      },
+      "cs": {
+       "median": 5.875,
+       "p25": 5.03,
+       "p75": 6.424,
+       "p95": 7.745,
+       "n": 30,
+       "db": 2.915
+      },
+      "replicates": [
+       {
+        "run_id": "20261123T202101Z-main",
+        "postgresql": 114.334,
+        "cassandra": 6.623,
+        "faster": "cassandra",
+        "ratio": 17.26
+       },
+       {
+        "run_id": "20261124T034929Z-main",
+        "postgresql": 65.252,
+        "cassandra": 3.946,
+        "faster": "cassandra",
+        "ratio": 16.54
+       }
+      ]
+     },
+     {
+      "n": 5000000,
+      "faster": "cassandra",
+      "ratio": 31.25,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 98997,
+      "pg": {
+       "median": 271.611,
+       "p25": 241.528,
+       "p75": 295.842,
+       "p95": 327.487,
+       "n": 30,
+       "db": 268.884
+      },
+      "cs": {
+       "median": 8.691,
+       "p25": 7.932,
+       "p75": 10.824,
+       "p95": 18.858,
+       "n": 30,
+       "db": 5.341
+      },
+      "replicates": [
+       {
+        "run_id": "20261124T095430Z-main",
+        "postgresql": 299.71,
+        "cassandra": 7.83,
+        "faster": "cassandra",
+        "ratio": 38.28
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "control": [
+   {
+    "logical_events": 1000000,
+    "pg_on_read_aggregate_7d": 82.579,
+    "pg_mv_read_7d": 1.545,
+    "pg_mv_refresh_full": 359.713,
+    "cassandra_rollup_db_7d": 3.142
+   },
+   {
+    "logical_events": 2000000,
+    "pg_on_read_aggregate_7d": 160.017,
+    "pg_mv_read_7d": 1.087,
+    "pg_mv_refresh_full": 640.008,
+    "cassandra_rollup_db_7d": 3.635
+   },
+   {
+    "logical_events": 5000000,
+    "pg_on_read_aggregate_7d": 420.226,
+    "pg_mv_read_7d": 1.249,
+    "pg_mv_refresh_full": 1691.834,
+    "cassandra_rollup_db_7d": 4.442
+   }
+  ],
+  "writes": [
+   {
+    "logical_events": 1000000,
+    "config": "padrao",
+    "run_id": "20261123T193439Z-main",
+    "create": {
+     "postgresql": {
+      "median_ms": 10.707,
+      "ops_s": 670.65
+     },
+     "cassandra": {
+      "median_ms": 8.79,
+      "ops_s": 804.3
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 9.377,
+      "ops_s": 789.55
+     },
+     "cassandra": {
+      "median_ms": 4.63,
+      "ops_s": 1496.5
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 7.218,
+      "ops_s": 933.0
+     },
+     "cassandra": {
+      "median_ms": 6.915,
+      "ops_s": 1022.3
+     }
+    }
+   },
+   {
+    "logical_events": 1000000,
+    "config": "antes_do_fsync",
+    "run_id": "20261123T193718Z-durability",
+    "create": {
+     "postgresql": {
+      "median_ms": 4.547,
+      "ops_s": 1486.0
+     },
+     "cassandra": {
+      "median_ms": 8.17,
+      "ops_s": 868.8
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 3.754,
+      "ops_s": 1869.6
+     },
+     "cassandra": {
+      "median_ms": 4.665,
+      "ops_s": 1536.1
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 3.083,
+      "ops_s": 2174.85
+     },
+     "cassandra": {
+      "median_ms": 6.629,
+      "ops_s": 1081.5
+     }
+    }
+   },
+   {
+    "logical_events": 2000000,
+    "config": "padrao",
+    "run_id": "20261123T201831Z-main",
+    "create": {
+     "postgresql": {
+      "median_ms": 10.32,
+      "ops_s": 675.0
+     },
+     "cassandra": {
+      "median_ms": 7.977,
+      "ops_s": 873.8
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 9.869,
+      "ops_s": 752.7
+     },
+     "cassandra": {
+      "median_ms": 4.505,
+      "ops_s": 1505.65
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 8.777,
+      "ops_s": 857.95
+     },
+     "cassandra": {
+      "median_ms": 6.49,
+      "ops_s": 1052.9
+     }
+    }
+   },
+   {
+    "logical_events": 2000000,
+    "config": "antes_do_fsync",
+    "run_id": "20261123T202000Z-durability",
+    "create": {
+     "postgresql": {
+      "median_ms": 4.601,
+      "ops_s": 1516.9
+     },
+     "cassandra": {
+      "median_ms": 7.853,
+      "ops_s": 901.3
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 3.848,
+      "ops_s": 1811.9
+     },
+     "cassandra": {
+      "median_ms": 4.476,
+      "ops_s": 1541.5
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 3.135,
+      "ops_s": 2093.15
+     },
+     "cassandra": {
+      "median_ms": 6.419,
+      "ops_s": 1104.2
+     }
+    }
+   },
+   {
+    "logical_events": 5000000,
+    "config": "padrao",
+    "run_id": "20261124T095108Z-main",
+    "create": {
+     "postgresql": {
+      "median_ms": 13.231,
+      "ops_s": 560.35
+     },
+     "cassandra": {
+      "median_ms": 10.317,
+      "ops_s": 701.95
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 10.389,
+      "ops_s": 646.4
+     },
+     "cassandra": {
+      "median_ms": 5.633,
+      "ops_s": 1186.45
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 9.508,
+      "ops_s": 763.0
+     },
+     "cassandra": {
+      "median_ms": 8.292,
+      "ops_s": 864.85
+     }
+    }
+   },
+   {
+    "logical_events": 5000000,
+    "config": "antes_do_fsync",
+    "run_id": "20261124T095354Z-durability",
+    "create": {
+     "postgresql": {
+      "median_ms": 5.385,
+      "ops_s": 1265.4
+     },
+     "cassandra": {
+      "median_ms": 8.337,
+      "ops_s": 853.75
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 4.379,
+      "ops_s": 1623.1
+     },
+     "cassandra": {
+      "median_ms": 4.777,
+      "ops_s": 1428.4
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 3.141,
+      "ops_s": 2144.9
+     },
+     "cassandra": {
+      "median_ms": 6.757,
+      "ops_s": 954.8
+     }
+    }
+   }
+  ]
+ },
+ "arch": {
+  "sizes": [
+   {
+    "n": 5000000,
+    "main_run": "20261201T213602Z-main",
+    "durability_run": "20261201T213757Z-durability",
+    "replicates": [],
+    "pilots": [],
+    "protocol": {
+     "warmup": 5,
+     "runs": 30,
+     "prewarm_passes": 30,
+     "order": "pares intercalados, ordem alternada",
+     "cassandra_read_concurrency": 32,
+     "postgres_synchronous_commit": "on"
+    },
+    "host": {
+     "os": "Linux-7.3.6-arch1-1-x86_64-with-glibc2.44",
+     "python": "3.14.10",
+     "power": {}
+    },
+    "docker": {
+     "server_version": "29.10.1",
+     "vm_cpus": 12,
+     "vm_memory_gib": 15.46,
+     "os": "Arch Linux"
+    },
+    "containers": {
+     "cyberguard-postgresql-1": {
+      "image": "postgres:17.11-bookworm"
+     },
+     "cyberguard-cassandra-1": {
+      "image": "cassandra:5.0.9"
+     },
+     "cyberguard-api": {
+      "image": "rust:1.99.1-slim-bookworm"
+     }
+    },
+    "pg_version": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2)",
+    "cs_version": "5.0.9",
+    "pg_settings": {
+     "effective_cache_size": "4GB",
+     "fsync": "on",
+     "jit": "on",
+     "maintenance_work_mem": "64MB",
+     "max_connections": "100",
+     "max_parallel_workers_per_gather": "2",
+     "random_page_cost": "4",
+     "shared_buffers": "512MB",
+     "synchronous_commit": "on",
+     "wal_level": "replica",
+     "work_mem": "4MB"
+    },
+    "cs_settings": {
+     "commitlog_sync": "periodic",
+     "commitlog_sync_period": "10000ms",
+     "concurrent_reads": "32",
+     "concurrent_writes": "32",
+     "file_cache_size": "512MiB",
+     "key_cache_size": "100MiB",
+     "memtable_heap_space": "512MiB",
+     "row_cache_size": "0MiB"
+    },
+    "storage": {
+     "pg_database_bytes": 4016821939,
+     "pg_events_bytes": 3547152384,
+     "cs_keyspace_bytes": 1650014433,
+     "cs_system_bytes": 505121772,
+     "cs_commitlog_bytes": 67108864
+    },
+    "cache": {
+     "pg_hit_ratio": 1.0,
+     "cs_key_cache_hit_ratio": 0.956,
+     "disk_read_bytes": {
+      "cyberguard-api": 90000,
+      "cyberguard-postgresql-1": 0,
+      "cyberguard-cassandra-1": 0
+     }
+    }
+   }
+  ],
+  "ops": [
+   {
+    "id": "e1_read_by_id",
+    "exp": "E1",
+    "label": "READ por UUID",
+    "class": "chave",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 1.18,
+      "equivalent": true,
+      "iqr_separated": false,
+      "covered": null,
+      "pg": {
+       "median": 0.48,
+       "p25": 0.33,
+       "p75": 0.571,
+       "p95": 0.668,
+       "n": 30,
+       "db": 0.306
+      },
+      "cs": {
+       "median": 0.565,
+       "p25": 0.5,
+       "p75": 0.63,
+       "p95": 0.764,
+       "n": 30,
+       "db": 0.388
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "q1_device_hot_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo · página de 100",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 1.9,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 67624,
+      "pg": {
+       "median": 1.447,
+       "p25": 1.356,
+       "p75": 1.484,
+       "p95": 1.543,
+       "n": 30,
+       "db": 1.021
+      },
+      "cs": {
+       "median": 2.756,
+       "p25": 2.686,
+       "p75": 2.826,
+       "p95": 3.034,
+       "n": 30,
+       "db": 2.307
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "q1_device_hot_10pages",
+    "exp": "E2",
+    "label": "Q1 dispositivo · 10 páginas",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.08,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 67624,
+      "pg": {
+       "median": 14.35,
+       "p25": 13.707,
+       "p75": 15.445,
+       "p95": 19.29,
+       "n": 30,
+       "db": 9.848
+      },
+      "cs": {
+       "median": 29.849,
+       "p25": 28.447,
+       "p75": 32.985,
+       "p95": 36.894,
+       "n": 30,
+       "db": 24.534
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "q1_device_cold_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo pouco ativo",
+    "class": "resposta_crescente",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.39,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 317,
+      "pg": {
+       "median": 1.593,
+       "p25": 1.488,
+       "p75": 1.666,
+       "p95": 1.814,
+       "n": 30,
+       "db": 1.055
+      },
+      "cs": {
+       "median": 3.806,
+       "p25": 3.612,
+       "p75": 3.959,
+       "p95": 4.268,
+       "n": 30,
+       "db": 3.207
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "q2_ip_hot_page",
+    "exp": "E3",
+    "label": "Q2 IP de campanha · página",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.42,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 57694,
+      "pg": {
+       "median": 1.82,
+       "p25": 1.657,
+       "p75": 2.167,
+       "p95": 2.479,
+       "n": 30,
+       "db": 1.26
+      },
+      "cs": {
+       "median": 4.403,
+       "p25": 4.26,
+       "p75": 4.66,
+       "p95": 5.298,
+       "n": 30,
+       "db": 3.747
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "q3_alerts_page",
+    "exp": "E3",
+    "label": "Q3 alertas sev. 3 · página",
+    "class": "pagina_fixa",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "postgresql",
+      "ratio": 2.1,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 12285,
+      "pg": {
+       "median": 1.835,
+       "p25": 1.635,
+       "p75": 2.044,
+       "p95": 2.31,
+       "n": 30,
+       "db": 1.192
+      },
+      "cs": {
+       "median": 3.845,
+       "p25": 3.497,
+       "p75": 4.254,
+       "p95": 4.828,
+       "n": 30,
+       "db": 3.177
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "overview_7d",
+    "exp": "E4",
+    "label": "Painel · 7 dias",
+    "class": "agregacao",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "cassandra",
+      "ratio": 113.54,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 1224610,
+      "pg": {
+       "median": 396.139,
+       "p25": 394.783,
+       "p75": 398.704,
+       "p95": 409.465,
+       "n": 30,
+       "db": 395.591
+      },
+      "cs": {
+       "median": 3.489,
+       "p25": 3.397,
+       "p75": 3.558,
+       "p95": 3.77,
+       "n": 30,
+       "db": 3.007
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "overview_1d",
+    "exp": "E4",
+    "label": "Painel · 1 dia",
+    "class": "agregacao",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "cassandra",
+      "ratio": 35.55,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 241493,
+      "pg": {
+       "median": 78.669,
+       "p25": 77.6,
+       "p75": 84.604,
+       "p95": 111.232,
+       "n": 30,
+       "db": 78.259
+      },
+      "cs": {
+       "median": 2.213,
+       "p25": 2.05,
+       "p75": 2.39,
+       "p95": 3.382,
+       "n": 30,
+       "db": 1.895
+      },
+      "replicates": []
+     }
+    ]
+   },
+   {
+    "id": "overview_7d_alerts",
+    "exp": "E4",
+    "label": "Painel · 7 dias, só alertas",
+    "class": "agregacao",
+    "points": [
+     {
+      "n": 5000000,
+      "faster": "cassandra",
+      "ratio": 68.65,
+      "equivalent": true,
+      "iqr_separated": true,
+      "covered": 98997,
+      "pg": {
+       "median": 242.283,
+       "p25": 236.255,
+       "p75": 254.04,
+       "p95": 275.689,
+       "n": 30,
+       "db": 241.822
+      },
+      "cs": {
+       "median": 3.529,
+       "p25": 3.44,
+       "p75": 3.605,
+       "p95": 4.161,
+       "n": 30,
+       "db": 2.998
+      },
+      "replicates": []
+     }
+    ]
+   }
+  ],
+  "control": [
+   {
+    "logical_events": 5000000,
+    "pg_on_read_aggregate_7d": 411.544,
+    "pg_mv_read_7d": 1.119,
+    "pg_mv_refresh_full": 1520.727,
+    "cassandra_rollup_db_7d": 3.007
+   }
+  ],
+  "writes": [
+   {
+    "logical_events": 5000000,
+    "config": "padrao",
+    "run_id": "20261201T213602Z-main",
+    "create": {
+     "postgresql": {
+      "median_ms": 2.974,
+      "ops_s": 2555.4
+     },
+     "cassandra": {
+      "median_ms": 3.467,
+      "ops_s": 2078.15
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 2.515,
+      "ops_s": 2694.75
+     },
+     "cassandra": {
+      "median_ms": 2.092,
+      "ops_s": 3397.95
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 1.851,
+      "ops_s": 3809.3
+     },
+     "cassandra": {
+      "median_ms": 2.658,
+      "ops_s": 2842.95
+     }
+    }
+   },
+   {
+    "logical_events": 5000000,
+    "config": "antes_do_fsync",
+    "run_id": "20261201T213757Z-durability",
+    "create": {
+     "postgresql": {
+      "median_ms": 2.768,
+      "ops_s": 2486.45
+     },
+     "cassandra": {
+      "median_ms": 3.586,
+      "ops_s": 1983.85
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median_ms": 2.119,
+      "ops_s": 3285.35
+     },
+     "cassandra": {
+      "median_ms": 2.2,
+      "ops_s": 3047.2
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median_ms": 1.559,
+      "ops_s": 4252.3
+     },
+     "cassandra": {
+      "median_ms": 2.674,
+      "ops_s": 2641.55
+     }
+    }
+   }
+  ]
+ },
+ "historic": {
+  "main_run": "20261115T053008Z-main",
+  "n1_run": "20261115T052908Z-n1",
+  "writes_run": "20261115T202129Z-writes",
+  "durability_run": "20261115T202202Z-durability",
+  "main": [
+   {
+    "id": "e1_read_by_id",
+    "exp": "E1",
+    "label": "READ por UUID",
+    "ratio": 1.19,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 1.188,
+     "p25": 1.112,
+     "p75": 1.295,
+     "p95": 1.428
+    },
+    "cs": {
+     "median": 1.413,
+     "p25": 1.34,
+     "p75": 1.526,
+     "p95": 1.739
+    },
+    "pg_db": 0.349,
+    "cs_db": 0.607
+   },
+   {
+    "id": "q1_device_hot_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo · página de 100",
+    "ratio": 1.87,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 3.912,
+     "p25": 3.555,
+     "p75": 4.127,
+     "p95": 4.553
+    },
+    "cs": {
+     "median": 7.328,
+     "p25": 6.902,
+     "p75": 7.841,
+     "p95": 8.706
+    },
+    "pg_db": 1.692,
+    "cs_db": 4.992
+   },
+   {
+    "id": "q1_device_hot_10pages",
+    "exp": "E2",
+    "label": "Q1 dispositivo · 10 páginas",
+    "ratio": 2.5,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 34.183,
+     "p25": 32.701,
+     "p75": 36.111,
+     "p95": 45.459
+    },
+    "cs": {
+     "median": 85.574,
+     "p25": 82.589,
+     "p75": 90.202,
+     "p95": 97.105
+    },
+    "pg_db": 15.11,
+    "cs_db": 60.593
+   },
+   {
+    "id": "q1_device_cold_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo pouco ativo",
+    "ratio": 3.99,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 2.703,
+     "p25": 2.539,
+     "p75": 2.913,
+     "p95": 3.345
+    },
+    "cs": {
+     "median": 10.773,
+     "p25": 10.509,
+     "p75": 11.157,
+     "p95": 11.757
+    },
+    "pg_db": 1.105,
+    "cs_db": 8.916
+   },
+   {
+    "id": "q2_ip_hot_page",
+    "exp": "E3",
+    "label": "Q2 IP de campanha · página",
+    "ratio": 2.65,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 3.735,
+     "p25": 3.354,
+     "p75": 4.21,
+     "p95": 4.554
+    },
+    "cs": {
+     "median": 9.913,
+     "p25": 9.411,
+     "p75": 10.348,
+     "p95": 11.241
+    },
+    "pg_db": 1.659,
+    "cs_db": 7.487
+   },
+   {
+    "id": "q3_alerts_page",
+    "exp": "E3",
+    "label": "Q3 alertas sev. 3 · página",
+    "ratio": 2.02,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 3.594,
+     "p25": 3.212,
+     "p75": 3.785,
+     "p95": 4.105
+    },
+    "cs": {
+     "median": 7.258,
+     "p25": 7.104,
+     "p75": 7.645,
+     "p95": 8.172
+    },
+    "pg_db": 1.534,
+    "cs_db": 5.101
+   },
+   {
+    "id": "overview_7d",
+    "exp": "E4",
+    "label": "Painel · 7 dias",
+    "ratio": 21.9,
+    "faster": "cassandra",
+    "equivalent": true,
+    "pg": {
+     "median": 71.936,
+     "p25": 70.275,
+     "p75": 75.099,
+     "p95": 82.751
+    },
+    "cs": {
+     "median": 3.284,
+     "p25": 2.796,
+     "p75": 3.562,
+     "p95": 4.154
+    },
+    "pg_db": 70.222,
+    "cs_db": 1.786
+   },
+   {
+    "id": "overview_1d",
+    "exp": "E4",
+    "label": "Painel · 1 dia",
+    "ratio": 7.14,
+    "faster": "cassandra",
+    "equivalent": true,
+    "pg": {
+     "median": 15.63,
+     "p25": 15.074,
+     "p75": 16.173,
+     "p95": 16.46
+    },
+    "cs": {
+     "median": 2.189,
+     "p25": 1.993,
+     "p75": 2.486,
+     "p95": 2.742
+    },
+    "pg_db": 14.257,
+    "cs_db": 1.152
+   },
+   {
+    "id": "overview_7d_alerts",
+    "exp": "E4",
+    "label": "Painel · 7 dias, só alertas",
+    "ratio": 12.86,
+    "faster": "cassandra",
+    "equivalent": true,
+    "pg": {
+     "median": 45.451,
+     "p25": 43.856,
+     "p75": 48.199,
+     "p95": 58.176
+    },
+    "cs": {
+     "median": 3.535,
+     "p25": 3.014,
+     "p75": 3.845,
+     "p95": 4.516
+    },
+    "pg_db": 43.52,
+    "cs_db": 1.8
+   }
+  ],
+  "n1": [
+   {
+    "id": "q1_device_hot_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo · página de 100",
+    "ratio": 15.18,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 2.587,
+     "p25": 2.355,
+     "p75": 2.858,
+     "p95": 3.422
+    },
+    "cs": {
+     "median": 39.275,
+     "p25": 38.482,
+     "p75": 41.063,
+     "p95": 51.81
+    },
+    "pg_db": 1.15,
+    "cs_db": 37.66
+   },
+   {
+    "id": "q1_device_hot_10pages",
+    "exp": "E2",
+    "label": "Q1 dispositivo · 10 páginas",
+    "ratio": 17.26,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 24.158,
+     "p25": 23.032,
+     "p75": 25.681,
+     "p95": 30.271
+    },
+    "cs": {
+     "median": 417.077,
+     "p25": 405.885,
+     "p75": 432.983,
+     "p95": 511.677
+    },
+    "pg_db": 11.01,
+    "cs_db": 398.815
+   },
+   {
+    "id": "q1_device_cold_page",
+    "exp": "E2",
+    "label": "Q1 dispositivo pouco ativo",
+    "ratio": 12.29,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 2.14,
+     "p25": 1.933,
+     "p75": 2.251,
+     "p95": 2.427
+    },
+    "cs": {
+     "median": 26.294,
+     "p25": 25.291,
+     "p75": 27.7,
+     "p95": 30.398
+    },
+    "pg_db": 0.88,
+    "cs_db": 24.619
+   },
+   {
+    "id": "q2_ip_hot_page",
+    "exp": "E3",
+    "label": "Q2 IP de campanha · página",
+    "ratio": 16.27,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 2.586,
+     "p25": 2.433,
+     "p75": 2.947,
+     "p95": 3.282
+    },
+    "cs": {
+     "median": 42.066,
+     "p25": 40.893,
+     "p75": 43.517,
+     "p95": 44.87
+    },
+    "pg_db": 1.184,
+    "cs_db": 40.185
+   },
+   {
+    "id": "q3_alerts_page",
+    "exp": "E3",
+    "label": "Q3 alertas sev. 3 · página",
+    "ratio": 16.31,
+    "faster": "postgresql",
+    "equivalent": true,
+    "pg": {
+     "median": 2.638,
+     "p25": 2.337,
+     "p75": 2.924,
+     "p95": 4.09
+    },
+    "cs": {
+     "median": 43.038,
+     "p25": 40.885,
+     "p75": 45.838,
+     "p95": 49.882
+    },
+    "pg_db": 1.159,
+    "cs_db": 41.384
+   }
+  ],
+  "control": {
+   "pg_on_read_aggregate_7d": 73.725,
+   "pg_mv_read_7d": 1.145,
+   "pg_mv_refresh_full": 281.988
+  },
+  "writes": {
+   "writes": {
+    "create": {
+     "postgresql": {
+      "median": 13.182,
+      "p25": 11.703,
+      "p75": 15.798,
+      "ops_s": 515.75
+     },
+     "cassandra": {
+      "median": 10.816,
+      "p25": 9.481,
+      "p75": 12.739,
+      "ops_s": 640.9
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median": 12.113,
+      "p25": 10.907,
+      "p75": 14.108,
+      "ops_s": 586.7
+     },
+     "cassandra": {
+      "median": 5.761,
+      "p25": 4.941,
+      "p75": 6.843,
+      "ops_s": 1219.8
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median": 9.873,
+      "p25": 8.341,
+      "p75": 11.657,
+      "ops_s": 738.55
+     },
+     "cassandra": {
+      "median": 8.61,
+      "p25": 7.784,
+      "p75": 9.954,
+      "ops_s": 800.4
+     }
+    }
+   },
+   "durability": {
+    "create": {
+     "postgresql": {
+      "median": 5.829,
+      "p25": 5.106,
+      "p75": 7.037,
+      "ops_s": 1173.6
+     },
+     "cassandra": {
+      "median": 9.466,
+      "p25": 8.742,
+      "p75": 10.627,
+      "ops_s": 750.45
+     }
+    },
+    "update": {
+     "postgresql": {
+      "median": 4.814,
+      "p25": 4.184,
+      "p75": 5.617,
+      "ops_s": 1424.65
+     },
+     "cassandra": {
+      "median": 5.135,
+      "p25": 4.497,
+      "p75": 6.079,
+      "ops_s": 1298.2
+     }
+    },
+    "delete": {
+     "postgresql": {
+      "median": 3.474,
+      "p25": 3.209,
+      "p75": 3.881,
+      "ops_s": 1851.75
+     },
+     "cassandra": {
+      "median": 7.554,
+      "p25": 7.118,
+      "p75": 8.123,
+      "ops_s": 932.1
+     }
+    }
+   }
+  }
+ },
+ "raw": {
+  "windows_5m_overview_7d": {
+   "cassandra": {
+    "http": [
+     10.079,
+     12.411,
+     6.096,
+     9.668,
+     8.794,
+     11.382,
+     8.999,
+     9.174,
+     7.484,
+     8.308,
+     7.115,
+     7.717,
+     8.694,
+     8.511,
+     9.588,
+     5.787,
+     5.604,
+     7.413,
+     8.747,
+     10.246,
+     8.715,
+     12.512,
+     13.695,
+     5.869,
+     4.583,
+     7.043,
+     7.894,
+     6.809,
+     7.663,
+     5.156
+    ],
+    "db": [
+     5.686,
+     7.652,
+     3.429,
+     4.672,
+     4.373,
+     6.498,
+     5.732,
+     5.617,
+     3.925,
+     5.017,
+     4.32,
+     4.629,
+     3.852,
+     4.511,
+     4.805,
+     3.682,
+     3.096,
+     4.101,
+     4.693,
+     5.959,
+     4.849,
+     5.231,
+     4.852,
+     3.978,
+     2.962,
+     4.133,
+     3.604,
+     3.627,
+     3.811,
+     2.929
+    ],
+    "stats_http": {
+     "n": 30,
+     "median": 8.409,
+     "p25": 7.061,
+     "p75": 9.484,
+     "min": 4.583,
+     "max": 13.695
+    }
+   },
+   "postgresql": {
+    "http": [
+     407.072,
+     507.527,
+     467.299,
+     502.077,
+     485.392,
+     435.506,
+     491.001,
+     516.646,
+     563.676,
+     463.576,
+     431.639,
+     427.265,
+     540.973,
+     445.306,
+     460.923,
+     459.989,
+     373.871,
+     391.71,
+     493.449,
+     465.454,
+     422.741,
+     439.767,
+     392.504,
+     485.493,
+     384.641,
+     441.175,
+     431.026,
+     408.935,
+     413.33,
+     470.183
+    ],
+    "db": [
+     403.688,
+     503.714,
+     464.498,
+     499.087,
+     483.02,
+     432.447,
+     488.028,
+     511.681,
+     559.467,
+     459.605,
+     428.204,
+     425.229,
+     538.007,
+     442.752,
+     457.607,
+     457.278,
+     371.59,
+     388.895,
+     490.54,
+     461.691,
+     419.684,
+     436.3,
+     389.262,
+     482.065,
+     381.804,
+     438.151,
+     428.647,
+     406.495,
+     409.972,
+     467.828
+    ],
+    "stats_http": {
+     "n": 30,
+     "median": 452.647,
+     "p25": 423.872,
+     "p75": 485.468,
+     "min": 373.871,
+     "max": 563.676
+    }
+   }
+  },
+  "arch_5m_overview_7d": {
+   "cassandra": {
+    "http": [
+     3.469,
+     3.488,
+     3.474,
+     3.508,
+     3.388,
+     3.466,
+     3.35,
+     3.681,
+     3.795,
+     3.344,
+     3.473,
+     3.499,
+     3.364,
+     3.591,
+     3.376,
+     3.49,
+     3.396,
+     3.628,
+     3.499,
+     3.501,
+     3.327,
+     3.541,
+     3.56,
+     3.775,
+     3.553,
+     3.479,
+     3.349,
+     3.399,
+     3.764,
+     3.598
+    ],
+    "db": [
+     2.98,
+     3.003,
+     3.01,
+     3.029,
+     2.948,
+     3.005,
+     2.894,
+     3.123,
+     3.124,
+     2.851,
+     3.017,
+     2.997,
+     2.903,
+     3.07,
+     2.921,
+     3.038,
+     2.963,
+     3.124,
+     3.041,
+     2.961,
+     2.898,
+     3.044,
+     3.072,
+     3.097,
+     3.05,
+     2.991,
+     2.911,
+     2.965,
+     3.157,
+     3.101
+    ],
+    "stats_http": {
+     "n": 30,
+     "median": 3.489,
+     "p25": 3.397,
+     "p75": 3.558,
+     "min": 3.327,
+     "max": 3.795
+    }
+   },
+   "postgresql": {
+    "http": [
+     432.488,
+     393.102,
+     409.329,
+     394.416,
+     396.552,
+     399.528,
+     397.348,
+     398.199,
+     398.873,
+     394.944,
+     396.84,
+     406.717,
+     401.636,
+     393.01,
+     395.154,
+     394.171,
+     394.144,
+     409.577,
+     394.968,
+     392.948,
+     397.464,
+     396.971,
+     395.726,
+     396.648,
+     401.926,
+     395.072,
+     395.47,
+     394.201,
+     394.896,
+     394.746
+    ],
+    "db": [
+     431.942,
+     392.518,
+     408.782,
+     393.819,
+     396.003,
+     398.876,
+     396.813,
+     397.598,
+     398.344,
+     394.33,
+     396.304,
+     406.134,
+     401.109,
+     392.413,
+     394.648,
+     393.593,
+     393.597,
+     409.001,
+     394.44,
+     392.33,
+     396.958,
+     396.32,
+     395.178,
+     396.114,
+     401.404,
+     394.492,
+     394.937,
+     393.649,
+     394.341,
+     394.174
+    ],
+    "stats_http": {
+     "n": 30,
+     "median": 396.139,
+     "p25": 394.783,
+     "p75": 398.704,
+     "min": 392.948,
+     "max": 432.488
+    }
+   }
+  },
+  "windows_5m_q1_page": {
+   "cassandra": {
+    "http": [
+     10.268,
+     8.351,
+     30.872,
+     10.108,
+     10.003,
+     9.172,
+     9.029,
+     9.246,
+     9.8,
+     9.372,
+     9.769,
+     7.416,
+     7.814,
+     14.268,
+     8.363,
+     8.704,
+     8.193,
+     8.119,
+     8.754,
+     8.696,
+     8.424,
+     7.827,
+     8.183,
+     8.071,
+     8.917,
+     31.681,
+     8.104,
+     8.806,
+     8.053,
+     7.492
+    ],
+    "db": [
+     6.218,
+     5.823,
+     26.991,
+     7.052,
+     6.679,
+     6.401,
+     6.28,
+     5.902,
+     5.814,
+     5.976,
+     6.196,
+     5.186,
+     5.147,
+     11.895,
+     5.641,
+     6.148,
+     5.414,
+     6.032,
+     5.896,
+     6.416,
+     5.4,
+     5.3,
+     4.93,
+     5.334,
+     5.671,
+     28.845,
+     5.797,
+     6.093,
+     4.761,
+     5.216
+    ],
+    "stats_http": {
+     "n": 30,
+     "median": 8.729,
+     "p25": 8.135,
+     "p75": 9.67,
+     "min": 7.416,
+     "max": 31.681
+    }
+   },
+   "postgresql": {
+    "http": [
+     4.687,
+     3.4,
+     3.742,
+     3.297,
+     4.116,
+     3.986,
+     3.954,
+     4.218,
+     5.846,
+     3.732,
+     5.016,
+     3.35,
+     3.296,
+     3.12,
+     3.312,
+     3.64,
+     4.291,
+     3.711,
+     3.826,
+     3.515,
+     3.735,
+     3.489,
+     4.072,
+     4.055,
+     3.801,
+     3.293,
+     4.08,
+     3.248,
+     4.522,
+     3.42
+    ],
+    "db": [
+     1.842,
+     1.48,
+     1.613,
+     1.485,
+     1.826,
+     1.443,
+     1.764,
+     1.912,
+     2.988,
+     1.526,
+     2.162,
+     1.554,
+     1.507,
+     1.408,
+     1.624,
+     1.379,
+     1.951,
+     1.648,
+     1.75,
+     1.596,
+     1.665,
+     1.658,
+     1.752,
+     1.916,
+     1.78,
+     1.486,
+     1.538,
+     1.521,
+     2.005,
+     1.519
+    ],
+    "stats_http": {
+     "n": 30,
+     "median": 3.739,
+     "p25": 3.405,
+     "p75": 4.078,
+     "min": 3.12,
+     "max": 5.846
+    }
+   }
+  }
+ },
+ "bulk": {
+  "manifest": "data/bulk/cyberguard-bulk-v1.manifest-5000000.json",
+  "dataset": "cyberguard-bulk-v1",
+  "seed": 20261109,
+  "generator_version": "1.0.0",
+  "window": {
+   "start": "2026-10-05T00:00:00Z",
+   "end_exclusive": "2026-11-02T00:00:00Z",
+   "days": 28
+  },
+  "chunk_size": 1000,
+  "id_algorithm": "first 16 bytes of SHA256('cyberguard-bulk-v1|<seed>|id|<index>') with UUID v4 version/variant bits",
+  "devices": 393,
+  "device_groups": {
+   "firewall": 4,
+   "vpn": 3,
+   "dc": 4,
+   "ids": 6,
+   "edr": 2,
+   "server": 74,
+   "workstation": 300
+  },
+  "campaigns": 20,
+  "profile_5m": {
+   "logical_events": 5000000,
+   "alert_events": 410557,
+   "expected_cassandra_live_rows": 15410557,
+   "by_category": {
+    "alert": 410557,
+    "authentication": 2287761,
+    "network": 2301682
+   },
+   "by_severity": {
+    "1": 3336835,
+    "2": 851986,
+    "3": 566439,
+    "4": 186715,
+    "5": 58025
+   },
+   "by_scenario": {
+    "alert": 350541,
+    "campaign": 500765,
+    "connection_allowed": 1499954,
+    "connection_blocked": 399589,
+    "login_failure": 249982,
+    "login_success": 1698697,
+    "suspicious_access": 150410,
+    "traffic_anomaly": 150062
+   },
+   "ip_family": {
+    "ipv4": 3441586,
+    "ipv6": 1558414
+   },
+   "distinct_devices": 393,
+   "distinct_source_ips": 9908,
+   "events_per_date": {
+    "min": 103345,
+    "max": 245100,
+    "dates": 28
+   }
+  },
+  "validations": [
+   {
+    "n": 1000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-1000000-20261109T154628Z.json",
+    "finished": "2026-11-09T15:46:28.385Z",
+    "env": "windows"
+   },
+   {
+    "n": 1000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-1000000-20261115T152638Z.json",
+    "finished": "2026-11-15T15:26:38.927Z",
+    "env": "windows"
+   },
+   {
+    "n": 1000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-1000000-20261115T204441Z.json",
+    "finished": "2026-11-15T20:44:41.651Z",
+    "env": "windows"
+   },
+   {
+    "n": 1000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-1000000-20261117T032233Z.json",
+    "finished": "2026-11-17T03:22:33.927Z",
+    "env": "windows"
+   },
+   {
+    "n": 1000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-1000000-20261123T192730Z.json",
+    "finished": "2026-11-23T19:27:30.149Z",
+    "env": "windows"
+   },
+   {
+    "n": 2000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-2000000-20261123T201732Z.json",
+    "finished": "2026-11-23T20:17:32.653Z",
+    "env": "windows"
+   },
+   {
+    "n": 3000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-3000000-20261124T042806Z.json",
+    "finished": "2026-11-24T04:28:05.956Z",
+    "env": "windows"
+   },
+   {
+    "n": 4000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-4000000-20261124T051654Z.json",
+    "finished": "2026-11-24T05:16:53.877Z",
+    "env": "windows"
+   },
+   {
+    "n": 5000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-5000000-20261124T091629Z.json",
+    "finished": "2026-11-24T09:16:29.392Z",
+    "env": "windows"
+   },
+   {
+    "n": 5000000,
+    "passed": 22,
+    "total": 22,
+    "ok": true,
+    "file": "data/bulk/reports/validate-5000000-20261201T211314Z.json",
+    "finished": "2026-12-01T21:13:14.141Z",
+    "env": "arch"
+   }
+  ],
+  "rollups": [
+   {
+    "events": 1000024,
+    "cells": 9978,
+    "delta_events": 0,
+    "delta_cells": 0,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261123T192828Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 2000024,
+    "cells": 10092,
+    "delta_events": 0,
+    "delta_cells": 0,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261123T201826Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 3000024,
+    "cells": 10100,
+    "delta_events": 4,
+    "delta_cells": 4,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261124T043009Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 3000024,
+    "cells": 10100,
+    "delta_events": 0,
+    "delta_cells": 0,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261124T043342Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 4000024,
+    "cells": 10101,
+    "delta_events": 2,
+    "delta_cells": 2,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261124T051913Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 4000024,
+    "cells": 10101,
+    "delta_events": 0,
+    "delta_cells": 0,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261124T052344Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 5000024,
+    "cells": 10101,
+    "delta_events": 0,
+    "delta_cells": 0,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261124T093254Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 5000024,
+    "cells": 10101,
+    "delta_events": 35,
+    "delta_cells": 32,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261201T211456Z.json",
+    "env": "arch"
+   },
+   {
+    "events": 5000024,
+    "cells": 10101,
+    "delta_events": 0,
+    "delta_cells": 0,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261201T212423Z.json",
+    "env": "arch"
+   },
+   {
+    "events": 5000024,
+    "cells": 10101,
+    "delta_events": 0,
+    "delta_cells": 0,
+    "pg_equal": true,
+    "file": "data/bulk/reports/rollup-check-20261201T213057Z.json",
+    "env": "arch"
+   }
+  ],
+  "drifts": [
+   {
+    "events": 3000024,
+    "delta_events": 4,
+    "delta_cells": 4,
+    "after_ok": true,
+    "file": "data/bulk/reports/rollup-reconcile-20261124T043205Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 4000024,
+    "delta_events": 2,
+    "delta_cells": 2,
+    "after_ok": true,
+    "file": "data/bulk/reports/rollup-reconcile-20261124T052132Z.json",
+    "env": "windows"
+   },
+   {
+    "events": 5000024,
+    "delta_events": 35,
+    "delta_cells": 32,
+    "after_ok": true,
+    "file": "data/bulk/reports/rollup-reconcile-20261201T212204Z.json",
+    "env": "arch"
+   }
+  ],
+  "load_20m": {
+   "cassandra": {
+    "checkpoint": 20000000,
+    "stopped": false,
+    "interrupted": false,
+    "file": "data/bulk/reports/load-cassandra-20000000-20261202T210816Z.json",
+    "finished": "2026-12-02T21:08:18.716Z"
+   },
+   "postgresql": {
+    "checkpoint": 17409000,
+    "stopped": true,
+    "interrupted": true,
+    "file": "data/bulk/reports/load-postgresql-20000000-20261201T214410Z.json",
+    "finished": "2026-12-02T17:03:05.336Z"
+   }
+  },
+  "sample_events": 24,
+  "pg_rows_5m": 5000024,
+  "cs_live_rows_5m": 15410557,
+  "partitions_5m": {
+   "events_by_device_day": {
+    "partitions": 11004,
+    "p50_rows": 41,
+    "p99_rows": 9180,
+    "max_rows": 59211
+   },
+   "events_by_ip_day": {
+    "partitions": 269308,
+    "p50_rows": 5,
+    "p99_rows": 222,
+    "max_rows": 57675
+   },
+   "alerts_by_severity_day": {
+    "partitions": 140,
+    "p50_rows": 2826,
+    "p99_rows": 6316,
+    "max_rows": 6526
+   }
+  },
+  "pg_index_bytes_5m": {
+   "devices_pkey": 40960,
+   "event_registry_pkey": 201555968,
+   "events_pkey": 199450624,
+   "events_device_time_idx": 369180672,
+   "events_ip_time_idx": 360628224,
+   "events_alert_severity_time_idx": 26484736,
+   "events_time_cover_idx": 326344704
+  },
+  "pg_tables_5m": {
+   "devices": 131072,
+   "event_registry": 463388672,
+   "events": 3587424256
+  },
+  "pg_first_page_plans_5m": {
+   "q1_hot_device_7d": {
+    "node": "Index Only Scan",
+    "index": "events_device_time_idx",
+    "rows": 101,
+    "execution_ms": 1.094
+   },
+   "q1_cold_device_7d": {
+    "node": "Index Only Scan",
+    "index": "events_device_time_idx",
+    "rows": 101,
+    "execution_ms": 0.537
+   },
+   "q2_hot_ipv6_7d": {
+    "node": "Index Only Scan",
+    "index": "events_ip_time_idx",
+    "rows": 101,
+    "execution_ms": 0.524
+   },
+   "q2_ipv4_1d": {
+    "node": "Index Only Scan",
+    "index": "events_ip_time_idx",
+    "rows": 101,
+    "execution_ms": 0.701
+   },
+   "q3_hot_severity_2d": {
+    "node": "Index Only Scan",
+    "index": "events_alert_severity_time_idx",
+    "rows": 101,
+    "execution_ms": 0.679
+   },
+   "q3_severity5_7d": {
+    "node": "Index Only Scan",
+    "index": "events_alert_severity_time_idx",
+    "rows": 101,
+    "execution_ms": 0.58
+   }
+  },
+  "cs_tables_5m": {
+   "events_by_id": 1318738904,
+   "events_by_device_day": 147629806,
+   "events_by_ip_day": 177629792,
+   "alerts_by_severity_day": 12152614,
+   "paxos": 405268228,
+   "batches": 0
+  },
+  "cs_du_5m": {
+   "/var/lib/cassandra/data/cyberguard": 1656592747,
+   "/var/lib/cassandra/data/system": 405426622,
+   "/var/lib/cassandra/commitlog": 67108864
+  },
+  "run_commits": {
+   "20261115T053008Z-main": "a72e78944b3bf8f7ce85450e7e03ad7cebd41140",
+   "20261124T095108Z-main": "983d0e08f16e5419f010052d545de11f18648f00",
+   "20261201T213602Z-main": "a9a5a3780b5dfd22119072180e4e1c54231a5ad2"
+  },
+  "validation_5m_file": "data/bulk/reports/validate-5000000-20261124T091629Z.json"
+ }
+}

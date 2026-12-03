@@ -74,14 +74,15 @@ const numbers = (value: unknown, length: number) =>
 async function call<T>(path: string, valid: (body: unknown) => boolean, timeoutMs = 35000): Promise<Timed<T>> {
   const started = performance.now()
   let response: Response
+  let raw: string
   try {
     response = await fetch(path, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) })
+    raw = await response.text()
   } catch (error) {
     const timeout = error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')
     throw new ApiError(timeout ? 'timeout' : 'network', timeout ? 'client_timeout' : 'network',
       timeout ? 'A requisição excedeu o tempo limite.' : 'Sem conexão com a API local.')
   }
-  const raw = await response.text()
   const httpMs = performance.now() - started
   let body: unknown = null
   try { body = raw ? JSON.parse(raw) : null } catch { /* handled below */ }
@@ -95,8 +96,15 @@ async function call<T>(path: string, valid: (body: unknown) => boolean, timeoutM
     const error = structured ? (body as { error: Record<string, unknown> }).error : {}
     const code = typeof error.code === 'string' ? error.code : `http_${response.status}`
     const kind: ErrorKind = response.status === 400 ? 'invalid' : response.status === 404 ? 'not_found'
-      : code === 'operation_timeout' ? 'timeout' : 'unavailable'
-    const message = typeof error.message === 'string' ? error.message : `HTTP ${response.status}`
+      : ['operation_timeout', 'pool_timeout', 'query_timeout', 'lock_timeout'].includes(code) ? 'timeout' : 'unavailable'
+    const diagnostics: Record<string, string> = {
+      pool_timeout: 'Tempo limite ao obter uma conexão com o PostgreSQL.',
+      query_timeout: 'O banco excedeu o tempo limite da consulta.',
+      lock_timeout: 'Tempo limite aguardando um bloqueio no banco.',
+      operation_timeout: 'A API excedeu o tempo limite da operação.',
+      rollup_pending: 'A pré-agregação do Cassandra aguarda reconciliação para este período.',
+    }
+    const message = diagnostics[code] ?? (typeof error.message === 'string' ? error.message : `HTTP ${response.status}`)
     throw new ApiError(kind, code, message, response.status)
   }
   if (!valid(body)) throw new ApiError('contract', 'contract', 'Resposta fora do contrato esperado.', response.status)
@@ -219,13 +227,14 @@ export const getBenchmarks = () => call<BenchmarkSummary>('/api/benchmarks/summa
 export const DATASET_WEEKS = ['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26'].map((d) => ({
   from: `${d}T00:00:00Z`, to: new Date(Date.parse(`${d}T00:00:00Z`) + 7 * 86_400_000).toISOString().replace('.000Z', 'Z'),
 }))
-export async function countDataset(source: Source): Promise<{ total: number; httpMs: number; dbMs: number }> {
-  let total = 0, httpMs = 0, dbMs = 0
+export async function countDataset(source: Source): Promise<{ total: number; httpMs: number; dbMs: number | null }> {
+  let total = 0, httpMs = 0
+  let dbMs: number | null = 0
   for (const week of DATASET_WEEKS) {
     const r = await getOverview(source, week)
     total += r.data.total
     httpMs += r.httpMs
-    dbMs += r.dbMs ?? 0
+    dbMs = dbMs !== null && r.dbMs !== null ? dbMs + r.dbMs : null
   }
   return { total, httpMs, dbMs }
 }

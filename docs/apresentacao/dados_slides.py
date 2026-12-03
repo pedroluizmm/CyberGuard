@@ -35,6 +35,8 @@ def latest(pattern: str) -> dict[int, dict]:
     """Newest report per target size for a file pattern."""
     out: dict[int, dict] = {}
     for path in sorted(REPORTS.glob(pattern)):
+        if "202612" in path.name:  # These slides use the Windows load and validation reports.
+            continue
         report = json.loads(path.read_text(encoding="utf-8"))
         report["_file"] = path.name
         target = report.get("target_events")
@@ -78,6 +80,8 @@ def build() -> dict:
                       "disk_read_bytes": phase.get("disk_read_bytes")})
     loads = []
     for path in sorted(REPORTS.glob("load-*.json")):
+        if "202612" in path.name:
+            continue
         r = json.loads(path.read_text(encoding="utf-8"))
         # Initial 1M load (Task 03, debug build, one database at a time) and the release-build increments.
         if r.get("target_events", 0) >= 1_000_000 and r.get("created"):
@@ -89,10 +93,17 @@ def build() -> dict:
                    for n, r in latest("validate-*.json").items()}
     rollups = []
     for path in sorted(REPORTS.glob("rollup-check-*.json")):
+        if "202612" in path.name:
+            continue
         r = json.loads(path.read_text(encoding="utf-8"))
         rollups.append({"events": r["truth_events"], "cells": r["truth_cells"], "deltas": r["delta_events"],
                         "pg_equal": r["postgresql_equal_to_cassandra_truth"], "file": path.name})
-    return {"generated_from": ["benchmarks/results/summary.json", "data/bulk/reports"], "sizes": sizes, "ops": ops,
+    arch = (summary.get("campaigns") or {}).get("escala-arch", {}).get("scale", {})
+    arch_week = next((op["points"][0] for op in arch.get("operations", []) if op["id"] == "overview_7d"), None)
+    arch_result = ({"n": arch_week["logical_events"], "ratio": arch_week["ratio"],
+                    **{source: arch_week[source]["http"]["median"] for source in ("postgresql", "cassandra")}}
+                   if arch_week else None)
+    return {"arch_e4": arch_result, "generated_from": ["benchmarks/results/summary.json", "data/bulk/reports"], "sizes": sizes, "ops": ops,
             "control": scale["control"], "writes": scale["writes"], "storage": storage, "power": power, "cache": cache,
             "loads": loads, "validations": validations, "rollups": rollups,
             "runs": {str(e["logical_events"]): {"main": e["main"]["run_id"],

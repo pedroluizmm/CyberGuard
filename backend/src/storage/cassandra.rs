@@ -4,10 +4,11 @@ use crate::{
     domain::{Event, UpdateEvent},
     error::{Error, Result},
 };
-use chrono::{DateTime, Timelike, Utc};
-use futures::{StreamExt, TryFutureExt, future::try_join_all, stream};
+use chrono::{DateTime, Datelike, NaiveDate, Timelike, Utc};
+use futures::{StreamExt, future::try_join_all, stream};
 use scylla::{
     client::{caching_session::CachingSession, session_builder::SessionBuilder},
+    policies::retry::FallthroughRetryPolicy,
     response::query_result::QueryResult,
     statement::{
         Consistency, SerialConsistency,
@@ -16,11 +17,14 @@ use scylla::{
     },
     value::{Counter, Row},
 };
+use std::sync::Arc;
+use tokio::sync::RwLock;
 use uuid::Uuid;
 
 pub struct CassandraStore {
     session: CachingSession,
     read_concurrency: usize,
+    rollup_days: [RwLock<()>; 64],
 }
 
 struct Record {
@@ -57,71 +61,112 @@ impl CassandraStore {
         Ok(Self {
             session: CachingSession::from(session, 32),
             read_concurrency: config.cassandra_read_concurrency,
+            rollup_days: std::array::from_fn(|_| RwLock::new(())),
         })
     }
 
-    /// Write-time rollup (`event_counts_by_day`). Called only by the request that
-    /// won the LWT lifecycle transition, so each activation/deletion is counted
-    /// once. Counters are not idempotent: a failure here is logged and corrected
-    /// by `scripts/loading/reconcile_rollup.py`; the event write itself stands.
-    async fn count(&self, event: &Event, delta: i64) {
+    // Mutations share the gate. An overview gets a fair turn after active mutations
+    // finish and checks the durable intents before using counters. This only
+    // coordinates the supported single API process; durable recovery stays in CQL.
+    fn rollup_gate(&self, day: NaiveDate) -> &RwLock<()> {
+        &self.rollup_days[day
+            .num_days_from_ce()
+            .rem_euclid(self.rollup_days.len() as i32) as usize]
+    }
+
+    async fn mark_rollup(&self, event: &Event) -> Result<bool> {
+        applied(self.session.execute_unpaged(
+            statement("INSERT INTO cyberguard.rollup_pending_by_day (event_date,event_id) VALUES (?,?) IF NOT EXISTS"),
+            (event.data.day()?, event.data.id()?),
+        ).await.map_err(Error::cassandra)?)
+    }
+
+    // An older marker represents an unknown counter outcome. Only an offline
+    // reconciliation can clear it. Never retry a counter increment here.
+    async fn count(&self, event: &Event, delta: i64, fresh_marker: bool) -> Result<()> {
         let d = &event.data;
-        let (Ok(time), Ok(day), Ok(id)) = (d.time(), d.day(), d.id()) else {
-            return;
-        };
-        let result = self
-            .session
+        let mut counter = statement(
+            "UPDATE cyberguard.event_counts_by_day SET events = events + ? WHERE event_date=? AND hour=? AND category=? AND severity=?",
+        );
+        counter.set_retry_policy(Some(Arc::new(FallthroughRetryPolicy::new())));
+        self.session
             .execute_unpaged(
-                statement("UPDATE cyberguard.event_counts_by_day SET events = events + ? WHERE event_date=? AND hour=? AND category=? AND severity=?"),
-                (Counter(delta), day, time.hour() as i8, &d.category, d.severity),
+                counter,
+                (
+                    Counter(delta),
+                    d.day()?,
+                    d.time()?.hour() as i8,
+                    &d.category,
+                    d.severity,
+                ),
             )
-            .await;
-        if result.is_err() {
-            tracing::warn!(event_id = %id, delta, "rollup_update_failed");
+            .await
+            .map_err(|_| {
+                tracing::warn!(delta, "rollup_update_uncertain");
+                Error::RollupPending
+            })?;
+        if fresh_marker {
+            self.session.execute_unpaged(
+                statement("DELETE FROM cyberguard.rollup_pending_by_day WHERE event_date=? AND event_id=? IF EXISTS"),
+                (d.day()?, d.id()?),
+            ).await.map_err(Error::cassandra)?;
         }
+        Ok(())
     }
 
     /// Reads one rollup partition per UTC date (at most 7, concurrently). Category
     /// and severity are filtered in the application: each partition holds at most
     /// 24 x 15 cells, so no ALLOW FILTERING or scan is needed.
     pub async fn overview(&self, q: &OverviewQuery) -> Result<Vec<Cell>> {
-        let reads = q.days().into_iter().map(|(day, lo, hi)| {
-            self.session
-                .execute_unpaged(
-                    statement("SELECT hour,category,severity,events FROM cyberguard.event_counts_by_day WHERE event_date=? AND hour>=? AND hour<?"),
-                    (day, lo, hi),
-                )
-                .map_err(|_| Error::Unavailable)
-                .and_then(move |result| async move {
-                    let rows = result.into_rows_result().map_err(|_| Error::Corrupt)?;
-                    let mut cells = Vec::new();
-                    for row in rows
-                        .rows::<(i8, String, i16, Option<Counter>)>()
-                        .map_err(|_| Error::Corrupt)?
-                    {
-                        let (hour, category, severity, count) = row.map_err(|_| Error::Corrupt)?;
-                        if !(0..24).contains(&hour) {
-                            return Err(Error::Corrupt);
-                        }
-                        cells.push(Cell {
-                            hour: day
-                                .and_hms_opt(hour as u32, 0, 0)
-                                .ok_or(Error::Corrupt)?
-                                .and_utc(),
-                            category,
-                            severity,
-                            count: count.map_or(0, |c| c.0),
-                        });
-                    }
-                    Ok(cells)
-                })
-        });
+        let reads = q
+            .days()
+            .into_iter()
+            .map(|(day, lo, hi)| self.overview_day(day, lo, hi));
         Ok(try_join_all(reads).await?.into_iter().flatten().collect())
+    }
+
+    async fn overview_day(&self, day: NaiveDate, lo: i8, hi: i8) -> Result<Vec<Cell>> {
+        match self.read_overview_day(day, lo, hi).await {
+            Err(Error::RollupPending) => {
+                let _guard = self.rollup_gate(day).write().await;
+                self.read_overview_day(day, lo, hi).await
+            }
+            result => result,
+        }
+    }
+
+    async fn read_overview_day(&self, day: NaiveDate, lo: i8, hi: i8) -> Result<Vec<Cell>> {
+        let rows = self.session.execute_unpaged(
+            statement("SELECT hour,category,severity,events FROM cyberguard.event_counts_by_day WHERE event_date=? AND hour>=? AND hour<?"),
+            (day, lo, hi),
+        ).await.map_err(Error::cassandra)?.into_rows_result().map_err(|_| Error::Corrupt)?;
+        let pending = self.session.execute_unpaged(
+            statement("SELECT event_id FROM cyberguard.rollup_pending_by_day WHERE event_date=? LIMIT 1"),
+            (day,),
+        ).await.map_err(Error::cassandra)?.into_rows_result().map_err(|_| Error::Corrupt)?;
+        if pending.rows_num() != 0 {
+            return Err(Error::RollupPending);
+        }
+        rows.rows::<(i8, String, i16, Counter)>()
+            .map_err(|_| Error::Corrupt)?
+            .map(|row| {
+                let (hour, category, severity, Counter(count)) = row.map_err(|_| Error::Corrupt)?;
+                Ok(Cell {
+                    hour: day
+                        .and_hms_opt(hour as u32, 0, 0)
+                        .ok_or(Error::Corrupt)?
+                        .and_utc(),
+                    category,
+                    severity,
+                    count,
+                })
+            })
+            .collect()
     }
 
     async fn record(&self, id: Uuid) -> Result<Record> {
         let result=self.session.execute_unpaged(statement("SELECT payload,revision,lifecycle FROM cyberguard.events_by_id WHERE event_id=?"),(id,))
-            .await.map_err(|_| Error::Unavailable)?.into_rows_result().map_err(|_| Error::Corrupt)?;
+            .await.map_err(Error::cassandra)?.into_rows_result().map_err(|_| Error::Corrupt)?;
         let row = result
             .rows::<(Option<String>, i64, String)>()
             .map_err(|_| Error::Corrupt)?
@@ -166,7 +211,7 @@ impl CassandraStore {
     pub async fn create(&self, event: Event) -> Result<(Event, bool)> {
         let id = event.data.id()?;
         let payload = serde_json::to_string(&event).map_err(|_| Error::Corrupt)?;
-        let created=applied(self.session.execute_unpaged(statement("INSERT INTO cyberguard.events_by_id(event_id,payload,revision,lifecycle) VALUES(?,?,?,'pending') IF NOT EXISTS"),(id,payload,event.revision)).await.map_err(|_| Error::Unavailable)?)?;
+        let created=applied(self.session.execute_unpaged(statement("INSERT INTO cyberguard.events_by_id(event_id,payload,revision,lifecycle) VALUES(?,?,?,'pending') IF NOT EXISTS"),(id,payload,event.revision)).await.map_err(Error::cassandra)?)?;
         let record = self.record(id).await?;
         if !matches!(record.lifecycle.as_str(), "pending" | "active")
             || record.event.as_ref() != Some(&event)
@@ -208,21 +253,23 @@ impl CassandraStore {
                     (device, ip, (d.severity, d.day()?, d.time()?, d.id()?)),
                 )
                 .await
-                .map_err(|_| Error::Unavailable)?;
+                .map_err(Error::cassandra)?;
         } else {
             self.session
                 .batch(&batch, (device, ip))
                 .await
-                .map_err(|_| Error::Unavailable)?;
+                .map_err(Error::cassandra)?;
         }
         Ok(())
     }
 
     async fn finish_create(&self, event: &Event) -> Result<()> {
         self.projections(event, false).await?;
-        let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET lifecycle='active' WHERE event_id=? IF lifecycle='pending'"),(event.data.id()?,)).await.map_err(|_| Error::Unavailable)?)?;
+        let _guard = self.rollup_gate(event.data.day()?).read().await;
+        let fresh_marker = self.mark_rollup(event).await?;
+        let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET lifecycle='active' WHERE event_id=? IF lifecycle='pending'"),(event.data.id()?,)).await.map_err(Error::cassandra)?)?;
         if ok {
-            self.count(event, 1).await;
+            self.count(event, 1, fresh_marker).await?;
         } else if self.record(event.data.id()?).await?.lifecycle != "active" {
             return Err(Error::Conflict);
         }
@@ -236,7 +283,7 @@ impl CassandraStore {
             return Ok(next);
         }
         let payload = serde_json::to_string(&next).map_err(|_| Error::Corrupt)?;
-        let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET payload=?,revision=? WHERE event_id=? IF revision=? AND lifecycle='active'"),(payload,next.revision,id,current.revision)).await.map_err(|_| Error::Unavailable)?)?;
+        let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET payload=?,revision=? WHERE event_id=? IF revision=? AND lifecycle='active'"),(payload,next.revision,id,current.revision)).await.map_err(Error::cassandra)?)?;
         if !ok {
             return Err(Error::Conflict);
         }
@@ -254,21 +301,23 @@ impl CassandraStore {
         if record.revision != revision {
             return Err(Error::Conflict);
         }
+        let event = record.event.ok_or(Error::Corrupt)?;
+        let _guard = self.rollup_gate(event.data.day()?).read().await;
+        let fresh_marker = self.mark_rollup(&event).await?;
         if record.lifecycle == "active" {
-            let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET lifecycle='deleting' WHERE event_id=? IF revision=? AND lifecycle='active'"),(id,revision)).await.map_err(|_| Error::Unavailable)?)?;
+            let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET lifecycle='deleting' WHERE event_id=? IF revision=? AND lifecycle='active'"),(id,revision)).await.map_err(Error::cassandra)?)?;
             if !ok {
                 return Err(Error::Conflict);
             }
         }
-        self.finish_delete(&record.event.ok_or(Error::Corrupt)?)
-            .await
+        self.finish_delete(&event, fresh_marker).await
     }
 
-    async fn finish_delete(&self, event: &Event) -> Result<()> {
+    async fn finish_delete(&self, event: &Event, fresh_marker: bool) -> Result<()> {
         self.projections(event, true).await?;
-        let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET lifecycle='deleted',payload=null WHERE event_id=? IF lifecycle='deleting'"),(event.data.id()?,)).await.map_err(|_| Error::Unavailable)?)?;
+        let ok=applied(self.session.execute_unpaged(statement("UPDATE cyberguard.events_by_id SET lifecycle='deleted',payload=null WHERE event_id=? IF lifecycle='deleting'"),(event.data.id()?,)).await.map_err(Error::cassandra)?)?;
         if ok {
-            self.count(event, -1).await;
+            self.count(event, -1, fresh_marker).await?;
         } else if self.record(event.data.id()?).await?.lifecycle != "deleted" {
             return Err(Error::Conflict);
         }
@@ -284,8 +333,10 @@ impl CassandraStore {
                 Ok("active")
             }
             "deleting" => {
-                self.finish_delete(&record.event.ok_or(Error::Corrupt)?)
-                    .await?;
+                let event = record.event.ok_or(Error::Corrupt)?;
+                let _guard = self.rollup_gate(event.data.day()?).read().await;
+                let fresh_marker = self.mark_rollup(&event).await?;
+                self.finish_delete(&event, fresh_marker).await?;
                 Ok("deleted")
             }
             "active" => {
@@ -340,7 +391,7 @@ impl CassandraStore {
                             .await
                     }
                 }
-                .map_err(|_| Error::Unavailable)?
+                .map_err(Error::cassandra)?
                 .into_rows_result()
                 .map_err(|_| Error::Corrupt)?;
                 let candidates = result

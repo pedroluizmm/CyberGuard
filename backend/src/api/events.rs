@@ -44,7 +44,7 @@ impl IntoResponse for Error {
             Self::Unavailable => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 "storage_unavailable",
-                "Storage unavailable. If this was a write, it may have completed: read the ID before retrying",
+                "Storage unavailable. For writes, check the event ID before retrying",
             ),
             Self::Corrupt => (
                 StatusCode::SERVICE_UNAVAILABLE,
@@ -55,6 +55,26 @@ impl IntoResponse for Error {
                 StatusCode::SERVICE_UNAVAILABLE,
                 "scan_limit",
                 "Too many stale projections; repair before continuing this query",
+            ),
+            Self::PoolTimeout => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "pool_timeout",
+                "PostgreSQL connection acquisition timed out",
+            ),
+            Self::QueryTimeout => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "query_timeout",
+                "Database statement timed out; check the event ID before retrying a write",
+            ),
+            Self::LockTimeout => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "lock_timeout",
+                "Database lock wait timed out; check the event ID before retrying a write",
+            ),
+            Self::RollupPending => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "rollup_pending",
+                "Cassandra rollup has an unresolved write; stop writers and reconcile before relying on the overview",
             ),
             Self::Timeout => (
                 StatusCode::SERVICE_UNAVAILABLE,

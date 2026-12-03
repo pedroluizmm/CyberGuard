@@ -7,7 +7,7 @@
   // four weekly dashboards of the 28-day dataset window (PostgreSQL aggregates rows, Cassandra
   // reads its rollup). The two totals must match; nothing is cached or assumed.
   let { compact = false }: { compact?: boolean } = $props()
-  type Result = { total: number; httpMs: number; dbMs: number }
+  type Result = { total: number; httpMs: number; dbMs: number | null }
   let status = $state<'idle' | 'running' | 'done' | 'error'>('idle')
   let results = $state<Partial<Record<Source, Result>>>({})
   let message = $state('')

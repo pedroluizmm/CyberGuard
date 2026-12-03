@@ -27,7 +27,7 @@ Requer Python 3.11+, apenas com a biblioteca padrão; `psutil` é opcional e só
 
 `bulk_events.py` é o gerador volumoso (Task 03): `BulkGenerator(seed).event(i)` é função pura de dataset, seed e índice, baseada apenas em SHA-256 e pesos inteiros. Perfis crescentes são prefixos `[0, N)` do mesmo conjunto lógico. Os eventos são produzidos em streaming, nunca gravados em massa.
 
-`generate_bulk.py --count 1000000` calcula o manifesto versionável `data/bulk/cyberguard-bulk-v1.manifest.json` (seed, algoritmos, hashes por chunk e por perfil, contagens e distribuição de partições) e recusa sobrescrever um manifesto diferente. Repetir o comando reproduz o arquivo byte a byte. Outros volumes geram `cyberguard-bulk-v1.manifest-<N>.json` (ex.: `--count 5000000`, com perfis de 1, 2, 3, 4 e 5 M), e o script confere que os primeiros 1 M eventos são idênticos ao manifesto original. Limite: 5 000 000 eventos; nada é gerado automaticamente. Ver `docs/bulk-load.md`.
+`generate_bulk.py --count 1000000` calcula o manifesto versionável `data/bulk/cyberguard-bulk-v1.manifest.json` (seed, algoritmos, hashes por chunk e por perfil, contagens e distribuição de partições) e recusa sobrescrever um manifesto diferente. Repetir o comando reproduz o arquivo byte a byte. Outros volumes geram `cyberguard-bulk-v1.manifest-<N>.json` (ex.: `--count 5000000`, com perfis de 1, 2, 3, 4 e 5 M), e o script confere que os primeiros 1 M eventos são idênticos ao manifesto original. Limite do gerador: 20 000 000 eventos; nada é gerado automaticamente. Ver `docs/bulk-load.md`.
 
 ### loading
 

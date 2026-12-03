@@ -61,6 +61,7 @@ from urllib.parse import urlencode
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts/loading"))
 sys.path.insert(0, str(ROOT / "scripts/generation"))
 import bulk_events as bulk  # noqa: E402
@@ -87,6 +88,10 @@ WEEKS = [(f"{bulk.DATES[d]}T00:00:00Z",
 
 
 # ----------------------------------------------------------------------------- HTTP
+from reconcile_rollup import check_strict, require_idle_rollup
+from run_scale_point import pending_compactions
+from run_api import backend_sha256, source_sha256
+
 class Client:
     """One keep-alive HTTP/1.1 connection per thread; returns status, headers, raw body, ms."""
 
@@ -229,7 +234,7 @@ def execute(client: Client, op: dict, source: str, iteration: int):
     for _ in range(pages):
         status, raw, http_ms, db_ms = client.request("GET", path)
         total_http += http_ms
-        total_db += db_ms or 0.0
+        total_db = total_db + db_ms if total_db is not None and db_ms is not None else None
         if status != 200:
             return status, total_http, None, items, None
         body = json.loads(raw)
@@ -373,15 +378,15 @@ def cache_delta(before: dict, after: dict) -> dict:
             pass
     for name, b in before.get("containers", {}).items():
         a = after.get("containers", {}).get(name)
-        if a:
+        if a and a["block_read_bytes"] is not None and b["block_read_bytes"] is not None:
             out.setdefault("disk_read_bytes", {})[name] = a["block_read_bytes"] - b["block_read_bytes"]
     return out
 
 
-def parse_size(text: str) -> int:
+def parse_size(text: str) -> int | None:
     match = re.search(r"([\d.]+)\s*([kKMGT]?i?B)", text or "")
     units = {"b": 1, "kb": 1e3, "mb": 1e6, "gb": 1e9, "tb": 1e12, "kib": 1024, "mib": 1024**2, "gib": 1024**3}
-    return int(float(match.group(1)) * units.get(match.group(2).lower(), 1)) if match else 0
+    return int(float(match.group(1)) * units.get(match.group(2).lower(), 1)) if match else None
 
 
 def environment(args, client: Client, dataset: dict, ops: list[dict]) -> dict:
@@ -405,7 +410,7 @@ def environment(args, client: Client, dataset: dict, ops: list[dict]) -> dict:
     if info:
         d = json.loads(info)
         env["docker"] = {"server_version": d.get("ServerVersion"), "vm_cpus": d.get("NCPU"),
-                         "vm_memory_gib": round(d.get("MemTotal", 0) / 2**30, 2), "os": d.get("OperatingSystem")}
+                         "vm_memory_gib": round(d["MemTotal"] / 2**30, 2) if d.get("MemTotal") is not None else None, "os": d.get("OperatingSystem")}
     containers = {}
     for name in ("cyberguard-postgresql-1", "cyberguard-cassandra-1", "cyberguard-api"):
         raw = safe(docker(args.docker_config) + ["inspect", "--format",
@@ -533,7 +538,13 @@ def run_pg_control(args) -> dict:
     mv_read = ("SELECT hour, category, severity, n FROM bench.overview_hourly "
                "WHERE hour >= '2026-10-26T00:00:00Z' AND hour < '2026-11-02T00:00:00Z';")
     refresh = "REFRESH MATERIALIZED VIEW bench.overview_hourly;"
-    script = [ddl, "\\timing on", "\\o /dev/null"]
+    # One snapshot holds the same canonical state for both comparisons and measured reads.
+    mismatch = f"({on_read.rstrip(';')} EXCEPT ALL {mv_read.rstrip(';')}) UNION ALL " \
+               f"({mv_read.rstrip(';')} EXCEPT ALL {on_read.rstrip(';')})"
+    verify = ("DO $$ BEGIN IF EXISTS (" + mismatch + ") THEN "
+              "RAISE EXCEPTION 'E5 view differs from source'; END IF; END $$;")
+    script = ["BEGIN ISOLATION LEVEL REPEATABLE READ;", ddl, refresh, verify,
+              "\\timing on", "\\o /dev/null"]
     plan = []
     for label, sql, count in (("pg_on_read_aggregate_7d", on_read, args.warmup + args.runs),
                               ("pg_mv_read_7d", mv_read, args.warmup + args.runs),
@@ -541,6 +552,7 @@ def run_pg_control(args) -> dict:
         for _ in range(count):
             script.append(sql)
             plan.append(label)
+    script.extend(["\\timing off", "COMMIT;"])
     command = docker(args.docker_config) + ["compose", "exec", "-T", "postgresql", "sh", "-c",
                                             'exec psql --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" -X -v ON_ERROR_STOP=1']
     result = subprocess.run(command, input="\n".join(script).encode(), cwd=ROOT, capture_output=True, timeout=3600)
@@ -548,8 +560,9 @@ def run_pg_control(args) -> dict:
         print("  FAIL: PostgreSQL control script failed", flush=True)
         return {"error": "psql_failed"}
     times = [float(m) for m in re.findall(r"Time: ([\d.]+) ms", result.stdout.decode())]
-    times = times[-len(plan):]  # DDL statements before \timing produce no Time lines
-    out = {"level": "psql \\timing (servidor PostgreSQL + socket local no contêiner; sem HTTP/driver)"}
+    if len(times) != len(plan):
+        return {"error": "unexpected_sample_count"}
+    out = {"equivalent": True, "level": "psql \\timing (servidor PostgreSQL + socket local no contêiner; sem HTTP/driver)"}
     for label in dict.fromkeys(plan):
         values = [t for t, p in zip(times, plan) if p == label]
         warm = 1 if label == "pg_mv_refresh_full" else args.warmup
@@ -615,18 +628,18 @@ def run_writes(args, client: Client, run_id: str) -> tuple[list[dict], dict]:
                 errors = sum(status != expected for status, *_ in results)
                 for (status, _, http_ms, _), event in zip(results, events):
                     rows.append({"run": r, "phase": phase, "source": source, "op": op, "status": status,
-                                 "http_ms": round(http_ms, 3)})
-                lat = [http_ms for _, _, http_ms, _ in results]
-                phase_rows[op] = {"wall_s": round(wall, 3), "throughput_ops_s": round(len(events) / wall, 1),
-                                  "median_ms": round(statistics.median(lat), 3), "errors": errors}
+                                 "event_id": event["event_id"], "http_ms": round(http_ms, 3)})
+                phase_rows[op] = {"attempted": len(events), "successes": len(events) - errors,
+                                  "wall_s": wall, "throughput_ops_s": (len(events) - errors) / wall,
+                                  "errors": errors}
             per_run.append({"run": r, "phase": phase, "source": source, **phase_rows})
-            print(f"  {phase} {r} {source}: " + ", ".join(f"{op} {v['throughput_ops_s']}/s med {v['median_ms']} ms"
+            print(f"  {phase} {r} {source}: " + ", ".join(f"{op} {v['throughput_ops_s']:.1f}/s"
                                                      + (f" ERR {v['errors']}" if v["errors"] else "")
                                                      for op, v in phase_rows.items()), flush=True)
     after = {source: window_total(client, source) for source in SOURCES}
     summary = {"window": WRITE_WINDOW, "runs": args.write_runs, "warmup_runs": args.write_warmup,
                "events_per_run": args.write_events, "concurrency": args.write_concurrency,
-               "window_total_after_cleanup": after, "ops": {}}
+               "window_total_after_cleanup": after, "rounds": per_run, "ops": {}}
     for op in ("create", "update", "delete"):
         summary["ops"][op] = {}
         for source in SOURCES:
@@ -647,6 +660,8 @@ def with_environment(path: Path, run: dict) -> dict:
         pg, cs = env.get("postgresql") or {}, env.get("cassandra") or {}
         run["environment"] = {**run.get("environment", {}), "containers": env.get("containers"),
                               "api": env.get("api"), "git": env.get("git"),
+                              **({"provenance": env["provenance"], "rollup_preflight": env["rollup_preflight"]}
+                                 if "provenance" in env else {}),
                               "postgresql": {k: pg.get(k) for k in ("version", "settings", "indexes", "events_rows",
                                                                      "events_total_bytes", "events_heap_bytes",
                                                                      "events_index_bytes", "wal_bytes",
@@ -765,6 +780,52 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+def benchmark_provenance(runtime):
+    backend = backend_sha256()
+    binary = runtime.get("executable_sha256")
+    if runtime.get("backend_source_sha256") != backend or not isinstance(binary, str) or not re.fullmatch(r"[a-f0-9]{64}", binary):
+        raise SystemExit("BLOCKED: running API revision cannot be verified; rebuild with scripts/run_api.py")
+    commit = safe(["git", "rev-parse", "HEAD"])
+    if not commit:
+        raise SystemExit("BLOCKED: Git revision unavailable")
+    inputs = [*ROOT.glob("benchmarks/*.py"), *ROOT.glob("benchmarks/sql/*.sql"),
+              *ROOT.glob("scripts/loading/*.py"), *ROOT.glob("scripts/generation/*.py"),
+              *ROOT.glob("database/*/*.*"), ROOT / "scripts/run_api.py", ROOT / "docker-compose.yml"]
+    return {"git_commit": commit.strip(), "benchmark_inputs_sha256": source_sha256(inputs),
+            "backend_source_sha256": backend, "api_executable_sha256": binary}
+
+
+def complete_run(run, args, ops, rows, with_writes):
+    for op in ops:
+        measured = [r for r in rows if r["operation"] == op["id"] and r["phase"] == "measure"]
+        for iteration in range(args.runs):
+            pair = [r for r in measured if r["iteration"] == iteration]
+            if len(pair) != 2 or {r["source"] for r in pair} != set(SOURCES) or not pair[0]["digest"] \
+                    or pair[0]["digest"] != pair[1]["digest"]:
+                return False
+        if len(measured) != args.runs * len(SOURCES):
+            return False
+    if any(r["status"] != 200 or r["db_ms"] is None for r in rows):
+        return False
+    if args.suite == "main":
+        control = run.get("pg_control", {})
+        counts = {"pg_on_read_aggregate_7d": args.runs, "pg_mv_read_7d": args.runs,
+                  "pg_mv_refresh_full": args.refresh_runs}
+        if not control.get("equivalent") or any(len(control.get(k, {}).get("raw_ms", [])) != n
+                                                for k, n in counts.items()):
+            return False
+    if not with_writes:
+        return True
+    writes = run.get("writes", {})
+    rounds = writes.get("rounds", [])
+    expected = {(i, source) for i in range(args.write_runs + args.write_warmup) for source in SOURCES}
+    return (len(rounds) == len(expected)
+            and {(r["run"], r["source"]) for r in rounds} == expected
+            and all(r[op]["successes"] == args.write_events and r[op]["errors"] == 0
+                    for r in rounds for op in ("create", "update", "delete"))
+            and writes.get("window_total_after_cleanup") == dict.fromkeys(SOURCES, 0))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--suite", choices=["main", "n1", "writes", "durability"], default="main")
@@ -779,7 +840,7 @@ def main() -> None:
     parser.add_argument("--write-events", type=int, default=100)
     parser.add_argument("--write-concurrency", type=int, default=8)
     parser.add_argument("--skip-writes", action="store_true")
-    parser.add_argument("--allow-debug", action="store_true", help="accept a debug API build (not comparable)")
+    parser.add_argument("--expected-events", type=int, help="fail unless both databases hold this campaign size")
     parser.add_argument("--results-dir", type=Path, default=RESULTS, help="output folder (default benchmarks/results)")
     parser.add_argument("--summarize-only", action="store_true", help="rebuild summary.json from existing runs")
     parser.add_argument("--campaign", help="tag of a measurement campaign (e.g. 'escala'); runs without a tag are "
@@ -789,20 +850,22 @@ def main() -> None:
     if args.summarize_only:
         rebuild_summary(args.results_dir)
         return
-    if args.runs < 10:
-        raise SystemExit("FAIL: the protocol requires at least 10 measured runs per operation")
+    if min(args.runs, args.refresh_runs, args.write_runs) < 10:
+        raise SystemExit("FAIL: at least 10 measured iterations are required in E1-E6")
+    if min(args.warmup, args.prewarm, args.write_warmup, args.pause) < 0 or min(args.write_events, args.write_concurrency) < 1:
+        raise SystemExit("FAIL: invalid warm-up, pause, or write settings")
     if args.campaign is not None and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", args.campaign):
         raise SystemExit("FAIL: --campaign must be 1-32 lowercase letters, digits or '-'")
     client = Client()
     try:
         status, health = client.json("/api/health")
         storage_status, storage = client.json("/api/health/storage")
-        _, runtime = client.json("/api/runtime")
+        runtime_status, runtime = client.json("/api/runtime")
     except (OSError, http.client.HTTPException):
         raise SystemExit("BLOCKED: API not reachable on 127.0.0.1:3000 (python scripts/run_api.py start)")
-    if status != 200 or storage_status != 200:
+    if status != 200 or storage_status != 200 or runtime_status != 200:
         raise SystemExit("BLOCKED: API or a database is unavailable; nothing was measured")
-    if health.get("build") != "release" and not args.allow_debug:
+    if health.get("build") != "release":
         raise SystemExit("BLOCKED: API is a debug build; run 'python scripts/run_api.py build' and restart it")
     concurrency = runtime.get("cassandra_read_concurrency")
     sync = runtime.get("postgres_synchronous_commit")
@@ -817,8 +880,16 @@ def main() -> None:
     if with_writes and (pool is None or pool < args.write_concurrency):
         raise SystemExit(f"BLOCKED: E6 uses {args.write_concurrency} concurrent clients but the PostgreSQL pool has "
                          f"{pool} connections; restart the API with --pg-pool-size >= {args.write_concurrency}")
+    provenance = benchmark_provenance(runtime)
+    if pending_compactions(args.docker_config) != 0:
+        raise SystemExit("BLOCKED: Cassandra compactions are pending or their status is unavailable")
+    rollup = check_strict(args.docker_config)
+    if pending_compactions(args.docker_config) != 0:
+        raise SystemExit("BLOCKED: Cassandra compactions are pending or their status is unavailable")
     dataset = measure_dataset(client)
     n = dataset["logical_events"]
+    if args.expected_events is not None and n != args.expected_events:
+        raise SystemExit(f"BLOCKED: expected {args.expected_events} events, measured {n}")
     run_id = f"{stamp()}-{args.suite}"
     out = args.results_dir / run_id
     out.mkdir(parents=True, exist_ok=False)
@@ -826,6 +897,8 @@ def main() -> None:
     ops = [] if args.suite in ("writes", "durability") else operations(args.suite, args.warmup + args.runs, n,
                                                                         args.prewarm)
     env = environment(args, client, dataset, ops)
+    env["provenance"] = provenance
+    env["rollup_preflight"] = rollup
     atomic_write_json(out / "environment.json", env)
     run = {"run_id": run_id, "suite": args.suite, "started_at": utc_now(), "complete": False,
            "campaign": args.campaign, "logical_events": n,
@@ -837,6 +910,7 @@ def main() -> None:
                         "api_build": health.get("build"), "cassandra_read_concurrency": concurrency,
                         "postgres_synchronous_commit": sync, "postgres_pool_size": pool},
            "environment": {k: env.get(k) for k in ("host", "docker", "dataset", "workload")}}
+    atomic_write_json(out / "run.json", run)
     started = time.perf_counter()
     before = cache_snapshot(args) if ops else None
     rows = run_reads(args, client, ops)
@@ -856,10 +930,11 @@ def main() -> None:
             write_csv(out / "raw_writes.csv", write_rows)
     run["seconds"] = round(time.perf_counter() - started, 1)
     run["finished_at"] = utc_now()
-    write_errors = sum(v["errors"] for op in (run.get("writes") or {}).get("ops", {}).values() for v in op.values())
-    run["complete"] = all(o["equivalent"] for o in run["operations"]) and not any(
-        s["errors"] for o in run["operations"] for s in o["sources"].values()) and not write_errors \
-        and "skipped" not in (run.get("writes") or {})
+    run["complete"] = complete_run(run, args, ops, rows, with_writes)
+    if run["complete"]:
+        require_idle_rollup(args.docker_config)
+        status, final_runtime = client.json("/api/runtime")
+        run["complete"] = status == 200 and benchmark_provenance(final_runtime) == provenance
     atomic_write_json(out / "run.json", run)
     print(f"\n{'operation':28} {'PG med ms':>10} {'CS med ms':>10} {'faster':>11} {'ratio':>6} equiv")
     for o in run["operations"]:

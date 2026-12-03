@@ -1,6 +1,6 @@
 # CyberGuard
 
-Plataforma acadêmica de monitoramento e investigação de **eventos de cibersegurança**, implementada em **Apache Cassandra** (wide-column) e **PostgreSQL** (relacional) com o mesmo conjunto lógico de eventos: **1 000 000** na campanha original e **2 000 000** (maior volume carregado e validado) na campanha de escala. Inclui CRUD equivalente, consultas de investigação, um dashboard SOC que consulta os dois bancos ao vivo e benchmarks reprodutíveis. Projeto 3 de Banco de Dados NoSQL, UNIFOR (paradigma 1: orientado a colunas).
+Plataforma acadêmica de monitoramento e investigação de **eventos de cibersegurança**, implementada em **Apache Cassandra** (wide-column) e **PostgreSQL** (relacional) com o mesmo conjunto lógico de eventos: **1 000 000** na campanha original e **5 000 000** (maior volume integralmente validado em ambos os bancos) nas campanhas Windows e Arch. Inclui CRUD equivalente, consultas de investigação, um dashboard SOC que consulta os dois bancos ao vivo e benchmarks reprodutíveis. Projeto 3 de Banco de Dados NoSQL, UNIFOR (paradigma 1: orientado a colunas).
 
 ## Resultados em resumo
 
@@ -17,7 +17,7 @@ São 30 medições por operação e banco, em pares intercalados e com cache que
 | E5 · Controle: PostgreSQL com view materializada | 1,15 ms leitura · 282 ms REFRESH | 1,79 ms (banco) | Leitura equivalente; trade-off de atualização |
 | E6 · CREATE concorrente: durabilidade padrão / ambos confirmando antes do fsync | 13,2 / 5,8 ms | 10,8 / 9,5 ms | Depende da política de `fsync` |
 
-**Campanha de escala (23/11, mesmo código e protocolo, 1 M → 2 M):** cada volume foi validado (22/22) antes de medir; a ampliação parou em 2 M por falta de energia (notebook na bateria), não por limite de hardware.
+**Campanha Windows (23–24/11, 1 M → 2 M → 5 M):** cada marco medido passou em 22 verificações. A tabela mostra o recorte inicial. Em 5 M, a mediana HTTP do painel semanal foi 452,647 ms no PostgreSQL e 8,409 ms no Cassandra (53,83×).
 
 | Experimento | 1 M PG × CS | 2 M PG × CS | O que mudou |
 | --- | --- | --- | --- |
@@ -26,9 +26,11 @@ São 30 medições por operação e banco, em pares intercalados e com cache que
 | E5 · view materializada / REFRESH | 1,54 / 360 ms | 1,09 / 640 ms | Leitura pré-agregada constante; o REFRESH cresce com a tabela |
 | E6 · CREATE padrão / antes do fsync | 10,7 × 8,79 / 4,55 × 8,17 ms | 10,3 × 7,98 / 4,60 × 7,85 ms | Sem efeito mensurável do volume; a política de fsync pesa mais |
 
-Os valores absolutos de 1 M diferem entre as campanhas (estado do host, energia); compare volumes **dentro** da mesma campanha. Tabela completa: `python benchmarks/scale_report.py`.
+**Campanha Arch (01/12, 5 M):** validação integral 22/22. No painel semanal, 396,139 ms no PostgreSQL e 3,489 ms no Cassandra (113,54×). Compare os bancos dentro de cada ambiente. A etapa posterior, com alvo de 20 M, ficou incompleta. Os checkpoints arquivados indicam 20.000.000 no Cassandra e 17.409.000 no PostgreSQL.
 
-**Conclusão:** o Cassandra vence onde a modelagem orientada a consultas permite pré-agregar na escrita (o painel), e essa vantagem cresce com a massa, porque o custo da agregação na leitura do PostgreSQL acompanha o número de eventos do período. O 21,9× mede essa pré-agregação, não uma velocidade bruta maior do motor: com view materializada, o PostgreSQL lê o painel na mesma ordem de grandeza, mas depende de REFRESH completo. O PostgreSQL vence buscas por chave e escritas quando os dois bancos confirmam antes do fsync. A otimização do N+1 no Cassandra reduziu as páginas Q1–Q3 de 26–43 ms para 7–11 ms.
+Resultados e limitações históricas em [metodologia](docs/benchmark-methodology.md#fechamento-das-campanhas). Use `python benchmarks/scale_report.py --campaign escala-arch` para consultar o cenário Arch.
+
+**Conclusão:** o Cassandra vence onde a modelagem orientada a consultas permite pré-agregar na escrita (o painel), e essa vantagem cresce com a massa, porque o custo da agregação na leitura do PostgreSQL acompanha o número de eventos do período. O 53,83× mede essa pré-agregação, não uma velocidade bruta maior do motor: com view materializada, o PostgreSQL lê o painel na mesma ordem de grandeza, mas depende de REFRESH completo. O PostgreSQL vence buscas por chave e escritas quando os dois bancos confirmam antes do fsync. A otimização do N+1 no Cassandra reduziu as páginas Q1–Q3 de 26–43 ms para 7–11 ms.
 
 ## Arquitetura e organização
 

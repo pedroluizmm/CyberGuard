@@ -19,7 +19,7 @@
   let running = $state(false)
   let progress = $state(0)
   let error = $state<string | null>(null)
-  type Acc = { http: number[]; db: number[]; body: string | null }
+  type Acc = { http: number[]; db: number[] }
   type Result = { mode: Mode; scope: string; acc: Record<Source, Acc>; warm: Record<Source, number | null>; equal: boolean }
   let result = $state<Result | null>(null)
   const total = $derived((repetitions + 1) * 2)
@@ -28,7 +28,7 @@
     ? `${fmtPeriod(from, to)} · ${category ? CATEGORY_LABEL[category] : 'todas as categorias'}${severity ? ` · severidade ${severity}` : ''}`
     : `${fmtPeriod(from, to)} · ${mode === 'device' ? 'device_id = ids-sensor-06' : 'severity = 3'} · página de 100`
 
-  function execute(source: Source): Promise<Timed<unknown>> {
+  function execute(source: Source, mode: Mode, { from, to, category, severity }: Parameters<typeof getOverview>[1]): Promise<Timed<unknown>> {
     if (mode === 'overview') return getOverview(source, { from, to, category, severity })
     if (mode === 'device') return getPage(queryPath(source, 'device', 'ids-sensor-06', from, to, 100))
     return getPage(queryPath(source, 'alerts', '3', from, to, 100))
@@ -38,24 +38,30 @@
     running = true
     error = null
     progress = 0
-    const acc: Record<Source, Acc> = { postgresql: { http: [], db: [], body: null }, cassandra: { http: [], db: [], body: null } }
+    result = null
+    const acc: Record<Source, Acc> = { postgresql: { http: [], db: [] }, cassandra: { http: [], db: [] } }
     const warm: Record<Source, number | null> = { postgresql: null, cassandra: null }
     const scope = scopeText()
     const runMode = mode
+    const filters = { from, to, category, severity }
+    const rounds = repetitions
+    let equal = true
     try {
       // Pair 0 is a discarded warm-up (connections, prepared statements, caches),
       // as in the benchmark protocol; then interleaved pairs with alternating order.
-      for (let i = 0; i <= repetitions; i++) {
+      for (let i = 0; i <= rounds; i++) {
+        const bodies: Partial<Record<Source, string>> = {}
         for (const source of i % 2 ? SOURCES : [...SOURCES].reverse()) {
-          const r = await execute(source)
-          acc[source].body ??= canonicalJson(r.raw)
+          const r = await execute(source, runMode, filters)
+          bodies[source] = canonicalJson(r.raw)
           progress++
           if (i === 0) { warm[source] = r.httpMs; continue }
           acc[source].http.push(r.httpMs)
           if (r.dbMs !== null) acc[source].db.push(r.dbMs)
         }
+        equal = equal && bodies.postgresql === bodies.cassandra
       }
-      result = { mode: runMode, scope, acc, warm, equal: acc.postgresql.body === acc.cassandra.body }
+      result = { mode: runMode, scope, acc, warm, equal }
     } catch (e) {
       error = e instanceof ApiError ? `${e.message} (${e.code})` : 'Falha inesperada na comparação.'
     } finally {
@@ -64,7 +70,7 @@
   }
 
   const summary = $derived(result ? SOURCES.map((s) => ({
-    s, http: median(result!.acc[s].http)!, db: median(result!.acc[s].db), raw: result!.acc[s].http,
+    s, http: median(result!.acc[s].http)!, db: result!.acc[s].db.length === result!.acc[s].http.length ? median(result!.acc[s].db) : null, raw: result!.acc[s].http,
     min: Math.min(...result!.acc[s].http), max: Math.max(...result!.acc[s].http),
   })) : [])
   // Scale from the medians so a single slow run cannot flatten both strips;

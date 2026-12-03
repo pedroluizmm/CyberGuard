@@ -21,16 +21,21 @@ def main() -> None:
     event["event_id"] = str(uuid.uuid4())
     event["device_id"] = "recovery-" + event["event_id"][:8]
     event["metadata"]["recovery_test"] = event["event_id"]
+    event["event_date"] = "2003-11-06"
+    event["occurred_at"] = event["occurred_at"].replace("2026", "2003", 1)
     event_id = event["event_id"]
     path = f"/api/cassandra/events/{event_id}"
     query_path = "/api/cassandra/queries/device?" + urllib.parse.urlencode({
-        "device_id":event["device_id"],"from":"2026-11-06T00:00:00Z","to":"2026-11-07T00:00:00Z"})
+        "device_id":event["device_id"],"from":"2003-11-06T00:00:00Z","to":"2003-11-07T00:00:00Z"})
 
     def cql(source):
-        result = subprocess.run(command, input=source.encode(), cwd=ROOT, capture_output=True)
+        result = subprocess.run(command, input=("CONSISTENCY LOCAL_QUORUM;\n" + source).encode(), cwd=ROOT, capture_output=True)
         if result.returncode or any(token in result.stderr for token in (b"Exception", b"InvalidRequest", b"Error")):
             raise AssertionError("CQL fault injection failed")
 
+    overview = "/api/cassandra/stats/overview?from=2003-11-06T00:00:00Z&to=2003-11-07T00:00:00Z"
+    marker = f"WHERE event_date='2003-11-06' AND event_id={event_id}"
+    assert request("GET", overview)[0] == 200
     assert request("GET", path)[0] == 404, "Only inject faults into a fresh, never-seen test-owned ID"
     try:
         # Simulate a crash right after step 1 of CREATE: the canonical reservation is
@@ -40,12 +45,23 @@ def main() -> None:
         payload = json.dumps({"data": event, "revision": 1}, separators=(",", ":")).replace("'", "''")
         cql(f"INSERT INTO cyberguard.events_by_id (event_id, payload, revision, lifecycle) "
             f"VALUES ({event_id}, '{payload}', 1, 'pending') IF NOT EXISTS;\n")
+        # Simulate interruption after the durable intent but before activation.
+        cql(f"INSERT INTO cyberguard.rollup_pending_by_day (event_date,event_id) "
+            f"VALUES ('2003-11-06',{event_id}) IF NOT EXISTS;")
+        assert request("GET", overview)[1]["error"]["code"] == "rollup_pending"
         assert request("GET", path)[0] == 503
         assert request("GET", query_path) == (200, {"items":[],"next_cursor":None})
         assert request("POST", path + "/repair") == (200, {"state": "active"})
         assert request("GET", path) == (200, {"data": event, "revision": 1})
         assert request("GET", query_path) == (200, {"items":[{"data":event,"revision":1}],"next_cursor":None})
+        assert request("GET", overview)[1]["error"]["code"] == "rollup_pending"
+        print("PASS: retry preserves the uncertain marker and overview fails closed")
         print("PASS: interrupted CREATE repaired by ID without a table scan")
+
+        # Remove only the synthetic intent after verifying its canonical state.
+        # The full reconciler clears production markers after checking every cell.
+        cql(f"DELETE FROM cyberguard.rollup_pending_by_day {marker} IF EXISTS;")
+        assert request("GET", overview)[0] == 200
 
         # An obsolete projection must never expose a logically deleted event.
         cql(f"UPDATE cyberguard.events_by_id SET lifecycle='deleting' WHERE event_id={event_id};\n")
@@ -65,6 +81,7 @@ def main() -> None:
         if status == 200:
             assert body["data"]["metadata"].get("recovery_test") == event_id
             assert request("DELETE", path + f"?expected_revision={body['revision']}")[0] == 204
+        cql(f"DELETE FROM cyberguard.rollup_pending_by_day {marker} IF EXISTS;")
 
 
 if __name__ == "__main__":

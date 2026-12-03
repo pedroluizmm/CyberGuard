@@ -1,0 +1,67 @@
+/*
+ * CyberGuard · Signal & Structure — design tokens
+ *
+ * Cores dos bancos herdadas do dashboard (frontend/src/app.css) para que a
+ * apresentação e a demonstração ao vivo falem a mesma língua visual:
+ *   PostgreSQL = violeta (círculo) · Cassandra = teal (losango).
+ * O teal do dashboard (#08A6B9) foi ajustado para #1AA8B9 para entrar na faixa
+ * de luminosidade validada contra o fundo Carbon (dataviz validate_palette.js:
+ * ΔE CVD 8,1 deutan · ΔE normal 16,5 · contraste ≥ 3:1).
+ * Signal (âmbar) marca anotações e o fio narrativo; nunca representa um banco.
+ */
+:root {
+  /* superfícies */
+  --carbon: #101820;
+  --carbon-2: #15202a;
+  --carbon-3: #1c2934;
+  --rule: #2a3946;
+  --rule-soft: #22303b;
+  --paper: #f1f5f9;
+  --paper-2: #e3e9ef;
+  --paper-rule: #c4ced8;
+
+  /* tinta */
+  --ink: #f1f5f9;
+  --ink-2: #c9d3dc;
+  --slate: #a0afbd;
+  --slate-2: #8796a5;
+  --ink-on-paper: #101820;
+  --ink-2-on-paper: #3a4855;
+
+  /* papéis semânticos */
+  --signal: #e7b45a;
+  --signal-soft: rgba(231, 180, 90, 0.14);
+  --signal-on-paper: #8c5a0a; /* âmbar escurecido: 5,35:1 sobre Paper (o âmbar claro dá 1,7:1) */
+  --pg: #9085e9;
+  --pg-soft: rgba(144, 133, 233, 0.16);
+  --cs: #1aa8b9;
+  --cs-soft: rgba(26, 168, 185, 0.16);
+  --alert: #e36d70;
+  --alert-soft: rgba(227, 109, 112, 0.14);
+  --ok: #5cc28f;
+
+  /* tipografia */
+  --font-display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+
+  /* escala tipográfica (px no quadro de 1920 × 1080) */
+  --t-hero: 112px;
+  --t-h1: 76px;
+  --t-h2: 56px;
+  --t-h3: 38px;
+  --t-lead: 36px;
+  --t-body: 30px;
+  --t-small: 25px;
+  --t-ref: 20px;
+
+  /* grade */
+  --pad-x: 120px;
+  --pad-top: 92px;
+  --pad-bottom: 84px;
+  --gap: 48px;
+
+  /* movimento */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur: 520ms;
+}

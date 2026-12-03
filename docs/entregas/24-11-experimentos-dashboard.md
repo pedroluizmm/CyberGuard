@@ -78,3 +78,7 @@ Detalhes em [../benchmark-methodology.md](../benchmark-methodology.md#limitaçõ
 ## Apresentação
 
 Os slides estão em [../apresentacao/CyberGuard_Apresentacao_Final.pdf](../apresentacao/CyberGuard_Apresentacao_Final.pdf) (fonte editável: [slides.html](../apresentacao/slides.html)), o roteiro de 20 minutos em [../apresentacao/roteiro-apresentacao.md](../apresentacao/roteiro-apresentacao.md) e a demonstração ao vivo em [../apresentacao/roteiro-demo.md](../apresentacao/roteiro-demo.md).
+
+## Resultados consolidados
+
+A comparação acima preserva o recorte de 23/11. O marco final validado nos dois bancos é 5 M. No Windows, o E4 semanal mediu 452,647 ms no PostgreSQL e 8,409 ms no Cassandra. No Arch, 396,139 ms e 3,489 ms, respectivamente. A [metodologia](../benchmark-methodology.md#fechamento-das-campanhas) registra os ambientes, as execuções de origem e os limites da tentativa de 20 M.

@@ -1,8 +1,8 @@
 <script lang="ts">
   import Icon from './Icon.svelte'
   import ScaleChart from './ScaleChart.svelte'
-  import { SOURCE_LABEL, SOURCE_SHORT, SOURCES, type Campaign, type ScaleOperation, type ScalePoint, type Source } from './api'
-  import { fmtBytes, fmtDelta, fmtEvents, fmtInt, fmtMs, fmtRatio } from './format'
+  import { SOURCE_LABEL, SOURCE_SHORT, SOURCES, type Campaign, type ScaleOperation, type ScalePoint, type ScaleWrites, type Source } from './api'
+  import { formatPower, fmtBytes, fmtDelta, fmtEvents, fmtInt, fmtMs, fmtRatio } from './format'
 
   // Same code, parameters and protocol at every dataset size of the campaign; values come from
   // benchmarks/results/summary.json (campaigns.escala), never from the browser.
@@ -45,6 +45,14 @@
       return main && rep ? Math.abs(rep / main - 1) : 0
     }))
   })))
+  function writeTrend(a: ScaleWrites, b: ScaleWrites): string {
+    const changes = SOURCES.map((s) => pct(a.create[s].median_ms, b.create[s].median_ms))
+    if (changes.some((v) => v === null)) return 'Dados insuficientes para comparar os volumes.'
+    return changes.every((v) => v !== null && Math.abs(v) <= 100 * noise)
+      ? 'As variações ficaram dentro do ruído entre execuções.'
+      : 'A variação passou do ruído entre execuções. Consulte a tabela E6.'
+  }
+
   /** How the gap between the databases moved from the smallest to the largest size, against the measured noise. */
   function trend(op: ScaleOperation): string {
     const a = at(op, lo), b = at(op, hi)
@@ -87,7 +95,7 @@
     <article class="card hl nosql">
       <p class="kicker"><Icon name="layers" size={15} />Painel agregado 7 dias · E4</p>
       <p class="value">{fmtRatio(a?.ratio)} → {fmtRatio(b?.ratio)}<small>{b?.faster ? SOURCE_LABEL[b.faster] : ''}</small></p>
-      <p class="text">PostgreSQL {fmtMs(med(a, 'postgresql'))} → {fmtMs(med(b, 'postgresql'))} ({fmtDelta(med(a, 'postgresql'), med(b, 'postgresql'))}) ao agregar {fmtInt(a?.covered_events ?? 0)} → {fmtInt(b?.covered_events ?? 0)} eventos. Cassandra {fmtMs(med(a, 'cassandra'))} → {fmtMs(med(b, 'cassandra'))} ({fmtDelta(med(a, 'cassandra'), med(b, 'cassandra'))}).</p>
+      <p class="text">PostgreSQL {fmtMs(med(a, 'postgresql'))} → {fmtMs(med(b, 'postgresql'))} ({fmtDelta(med(a, 'postgresql'), med(b, 'postgresql'))}) ao agregar {a?.covered_events == null ? '—' : fmtInt(a.covered_events)} → {b?.covered_events == null ? '—' : fmtInt(b.covered_events)} eventos. Cassandra {fmtMs(med(a, 'cassandra'))} → {fmtMs(med(b, 'cassandra'))} ({fmtDelta(med(a, 'cassandra'), med(b, 'cassandra'))}).</p>
       <p class="caveat">O rollup lê as mesmas ≤ 2 520 células em qualquer volume; o PostgreSQL visita uma entrada de índice por evento do período.</p>
     </article>
   {/if}
@@ -105,7 +113,7 @@
     <article class="card hl">
       <p class="kicker"><Icon name="zap" size={15} />CREATE concorrente · E6</p>
       <p class="value small">PG {fmtMs(a.create.postgresql.median_ms)} → {fmtMs(b.create.postgresql.median_ms)}<br />CS {fmtMs(a.create.cassandra.median_ms)} → {fmtMs(b.create.cassandra.median_ms)}</p>
-      <p class="text">Durabilidade padrão (PG fsync por commit × commitlog periódico). {Math.max(...SOURCES.map((s) => Math.abs((b.create[s].median_ms ?? 0) / (a.create[s].median_ms || 1) - 1))) <= noise ? 'Sem efeito mensurável do volume: as variações ficaram dentro do ruído entre execuções.' : 'A variação passou do ruído entre execuções; veja a tabela E6.'}</p>
+      <p class="text">Durabilidade padrão (PG fsync por commit × commitlog periódico). {writeTrend(a, b)}</p>
       <p class="caveat">A comparação com a mesma política de confirmação está na tabela E6 abaixo.</p>
     </article>
   {/if}
@@ -138,7 +146,7 @@
           <tr class:nosql={b?.faster === 'cassandra'}>
             <td><span class="exp">{op.experiment}</span> {op.title}</td>
             <td class="muted">{CLASS_LABEL[op.class ?? ''] ?? '—'}</td>
-            <td class="num muted">{a?.covered_events != null ? `${fmtInt(a.covered_events)} → ${fmtInt(b?.covered_events ?? 0)}` : 'chave'}</td>
+            <td class="num muted">{a?.covered_events != null ? `${fmtInt(a.covered_events)} → ${b?.covered_events == null ? '—' : fmtInt(b.covered_events)}` : 'chave'}</td>
             <td class="num">{fmtMs(med(a, 'postgresql'))}{@render rep(a, 'postgresql')}</td><td class="num">{fmtMs(med(a, 'cassandra'))}{@render rep(a, 'cassandra')}</td>
             <td class="num">{fmtMs(med(b, 'postgresql'))}{@render rep(b, 'postgresql')}</td><td class="num">{fmtMs(med(b, 'cassandra'))}{@render rep(b, 'cassandra')}</td>
             <td class="num"><strong>{fmtDelta(med(a, 'postgresql'), med(b, 'postgresql'))}</strong></td>

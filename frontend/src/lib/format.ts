@@ -86,3 +86,10 @@ export function niceTicks(max: number, count = 4): number[] {
   for (let v = 0; v <= max + step * 0.999; v += step) ticks.push(Math.round(v))
   return ticks
 }
+
+export function formatPower(power?: { on_ac_power?: boolean; battery_percent?: number; power_plan?: string } | null) {
+  if (typeof power?.on_ac_power !== 'boolean') return 'energia não registrada'
+  const state = power.on_ac_power ? 'na tomada' : 'na bateria'
+  const charge = !power.on_ac_power && Number.isFinite(power.battery_percent) ? ' (' + power.battery_percent + '%)' : ''
+  return state + charge + (power.power_plan ? ', plano ' + power.power_plan : '')
+}

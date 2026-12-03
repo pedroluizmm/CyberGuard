@@ -1,0 +1,1556 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CyberGuard · Os mesmos dados, duas arquiteturas</title>
+  <meta name="description" content="Apresentação final do CyberGuard: eventos de cibersegurança em PostgreSQL e Apache Cassandra. UNIFOR, Banco de Dados NoSQL.">
+  <meta name="color-scheme" content="dark">
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- =========================================================
+  01 · ABERTURA
+========================================================== -->
+<section id="abertura" data-auto-animate>
+  <div class="frame">
+    <p class="kicker">CyberGuard <span class="sep">·</span> Projeto 3 <span class="sep">·</span> Banco de Dados NoSQL <span class="sep">·</span> UNIFOR</p>
+    <h1 class="cover-title" data-id="cover-title">Os mesmos dados.<br>Duas arquiteturas.<br>Diferentes respostas.</h1>
+    <div class="grow"></div>
+    <div class="chart" data-chart="stream" data-id="stream"></div>
+    <div class="cover-meta">
+      <div><span class="k">Equipe</span>Pedro Luiz · Paulo Henrico</div>
+      <div><span class="k">Paradigma 1</span>Orientado a colunas (wide-column)</div>
+      <div><span class="k">Comparação</span><span class="db cs">Apache Cassandra <span class="mono" data-f="env.cs"></span></span> &nbsp;×&nbsp; <span class="db pg">PostgreSQL 17.11</span></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>⏱ 0:00–0:35 · Pedro.</strong> Apresentem-se e digam o paradigma sorteado (orientado a colunas) e o par comparado: Apache Cassandra 5 e PostgreSQL 17.</p>
+    <p>Aponte o desenho: um fluxo de eventos de segurança chega e se divide em duas estruturas. À esquerda do ponto âmbar, os eventos são os mesmos. À direita, cada banco guarda esses eventos de um jeito: linhas e índices em um, partições e contadores no outro.</p>
+    <p>Frase de abertura (natural, sem ler): "Nós carregamos exatamente os mesmos cinco milhões de eventos em dois bancos muito diferentes. A pergunta desta apresentação não é qual banco é melhor. É por que o mesmo dado produz respostas tão diferentes dependendo da pergunta."</p>
+    <p>[PAUSA curta] Transição: "Vamos começar pela pergunta que um analista faz numa segunda-feira de manhã."</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+  02 · A PERGUNTA DO ANALISTA
+========================================================== -->
+<section id="pergunta">
+  <section>
+    <div class="frame">
+      <p class="kicker">O problema</p>
+      <h2>Segunda-feira, 9h. O analista do SOC pergunta: <em>o que aconteceu nesta semana?</em></h2>
+      <div class="cols c-5-7" style="margin-top:56px">
+        <div>
+          <div class="figure-num signal"><span data-f="e4w.5.covered" data-fmt="int"></span></div>
+          <p class="figure-cap">eventos de segurança na janela de 7 dias do painel (26/10 a 01/11), na massa de 5 milhões. Autenticação, rede e alertas, de 393 dispositivos.</p>
+          <p class="lead" style="margin-top:40px">Um centro de operações de segurança precisa de duas coisas ao mesmo tempo: <strong>a visão do todo</strong> e <strong>o detalhe de um caso</strong>.</p>
+        </div>
+        <div>
+          <div class="col-rule signal fragment" data-fragment-index="1">
+            <h3>Visão do todo · painel</h3>
+            <p class="small">Quantos eventos por hora, categoria e severidade? Quantos alertas, quantos críticos?</p>
+          </div>
+          <div class="col-rule fragment" data-fragment-index="2" style="margin-top:34px">
+            <h3>Detalhe · investigação</h3>
+            <ul class="clean small" style="margin-top:12px">
+              <li><strong>Q1</strong> · o que o dispositivo <code>ids-sensor-06</code> registrou?</li>
+              <li><strong>Q2</strong> · o que o IP <code>2001:db8:bad:4::6</code> fez?</li>
+              <li><strong>Q3</strong> · quais alertas de severidade 3 surgiram?</li>
+              <li><strong>READ</strong> · qual é o conteúdo exato deste evento (UUID)?</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="source">Janela e volume: <b>benchmarks/results/summary.json</b> (campanha Windows, 5 M, operação overview_7d) · filtros reais de E2/E3</div>
+    <aside class="notes">
+      <p><strong>⏱ 0:35–1:20 · Pedro.</strong> Situe o domínio: um SOC (centro de operações de segurança) recebe eventos o tempo todo de firewalls, VPN, controladores de domínio, IDS, EDR, servidores e estações.</p>
+      <p>O número em âmbar é real: é a quantidade de eventos que caem na semana do painel quando a base tem 5 milhões. [CLIQUE 1] O analista quer a visão do todo: contagens por hora, categoria e severidade. [CLIQUE 2] E depois quer o detalhe: o histórico de um sensor, a atividade de um IP de campanha, os alertas de uma severidade, o conteúdo de um evento.</p>
+      <p>Os valores mostrados (ids-sensor-06, o IPv6 de campanha, severidade 3) são exatamente os filtros usados nos experimentos E2 e E3. Não são exemplos inventados.</p>
+      <p>Transição: "O problema é que essas perguntas cortam os mesmos eventos de jeitos diferentes."</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> O domínio modelado</p>
+      <h2 class="mid">Um evento é pequeno, imutável na identidade e chega sem parar.</h2>
+      <div class="cols c-7-5" style="margin-top:44px">
+        <table class="data">
+          <thead><tr><th>Categoria</th><th>Tipos locais</th><th>Conceito OCSF 1.3.0 de referência</th></tr></thead>
+          <tbody>
+            <tr><td><code>authentication</code></td><td>login, suspicious_access</td><td>Authentication</td></tr>
+            <tr><td><code>network</code></td><td>connection, traffic_anomaly</td><td>Network Activity</td></tr>
+            <tr><td><code>alert</code></td><td>potential_threat</td><td>Detection Finding</td></tr>
+          </tbody>
+        </table>
+        <div>
+          <div class="note"><strong>Imutáveis:</strong> UUID v4, instante UTC em milissegundos, data, dispositivo, IP, categoria, tipo e severidade (1 a 5). São as chaves de roteamento.</div>
+          <div class="note"><strong>Mutáveis com revisão:</strong> resultado, mensagem e metadados. PUT exige <code>expected_revision</code>.</div>
+          <div class="note alert"><strong>Inspirado</strong> no OCSF, sem implementá-lo. Um alerta registra uma classificação recebida: a API não detecta ameaças.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/data-model.md · contrato canônico e validações do domínio (backend/src/domain)</div>
+    <aside class="notes">
+      <p><strong>Opcional (pergunta sobre o domínio).</strong> O contrato é próprio do CyberGuard e só se inspira no OCSF: não é uma implementação OCSF. Os campos de roteamento são imutáveis de propósito: no Cassandra, mudar a chave de partição significa mover a linha de lugar, e no PostgreSQL mudaria a posição nos índices. Corrigir dispositivo ou data exige criar outro UUID e excluir o anterior.</p>
+      <p>Severidade é um inteiro de 1 a 5. Q3 filtra severidade exata, não mínima.</p>
+    </aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  03 · COMPLEXIDADE
+========================================================== -->
+<section id="complexidade">
+  <div class="frame">
+    <p class="kicker">Complexidade</p>
+    <h2>Quando cinco milhões de eventos precisam virar respostas, cada pergunta corta os dados de um jeito.</h2>
+    <div class="cols c4" style="margin-top:60px">
+      <div class="col-rule fragment" data-fragment-index="1">
+        <p class="mono small signal">Q1</p>
+        <h3>Por dispositivo</h3>
+        <p class="small" style="margin-top:12px">Todos os eventos de um sensor, do mais recente ao mais antigo, em páginas de até 100.</p>
+      </div>
+      <div class="col-rule fragment" data-fragment-index="1">
+        <p class="mono small signal">Q2</p>
+        <h3>Por IP de origem</h3>
+        <p class="small" style="margin-top:12px">IPv4 ou IPv6 exato, mesma ordenação e paginação por cursor.</p>
+      </div>
+      <div class="col-rule fragment" data-fragment-index="1">
+        <p class="mono small signal">Q3</p>
+        <h3>Alertas por severidade</h3>
+        <p class="small" style="margin-top:12px">Só a categoria <code>alert</code>, severidade exata, mesma janela.</p>
+      </div>
+      <div class="col-rule signal fragment" data-fragment-index="2">
+        <p class="mono small signal">Painel</p>
+        <h3>Contagem agregada</h3>
+        <p class="small" style="margin-top:12px">Eventos por hora × categoria × severidade em até 7 dias, com filtros.</p>
+      </div>
+    </div>
+    <div class="cols c2 fragment" data-fragment-index="3" style="margin-top:56px">
+      <div class="note">Regras comuns aos dois bancos: janela <code>[from, to)</code> de no máximo <strong>7 datas UTC</strong>, ordenação <code>occurred_at DESC, event_id DESC</code>, cursor keyset (sem OFFSET), resposta byte a byte idêntica.</div>
+      <div class="note alert">Tensão de projeto: <strong>um único arranjo físico não favorece as quatro perguntas</strong>. Ou o banco descobre a resposta na leitura, ou a resposta é preparada na escrita.</div>
+    </div>
+  </div>
+  <div class="source">docs/query-patterns.md · contrato comum de Q1–Q3 e do painel (backend/src/analytics)</div>
+  <aside class="notes">
+    <p><strong>⏱ 1:20–2:00 · Pedro.</strong> [CLIQUE 1] As três perguntas de investigação: são buscas por uma chave conhecida dentro de uma janela de tempo, ordenadas e paginadas. [CLIQUE 2] O painel é diferente: não quer eventos, quer contagens.</p>
+    <p>[CLIQUE 3] Contrato comum: janelas de até sete datas, páginas de até cem, cursor por chave (keyset) e não OFFSET, e a exigência de que os dois bancos devolvam exatamente o mesmo JSON. Isso foi verificado com hash em todos os benchmarks.</p>
+    <p>Feche com a tensão: "Ou o banco descobre a resposta na hora da leitura, ou alguém prepara a resposta na hora da escrita. Essa é a decisão que separa os dois paradigmas."</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+  04 · OBJETIVO E HIPÓTESES (Paper)
+========================================================== -->
+<section id="hipoteses" class="paper" data-background-color="#F1F5F9">
+  <div class="frame">
+    <p class="kicker">Objetivo experimental</p>
+    <h2>Não queremos saber qual banco é mais rápido. Queremos saber <em>quando</em>, e <em>por quê</em>.</h2>
+    <div class="cols c3" style="margin-top:64px">
+      <div class="col-rule fragment" data-fragment-index="1">
+        <p><span class="tag hip">hipótese H1</span></p>
+        <h3 style="margin-top:16px">Busca por chave favorece o relacional</h3>
+        <p class="small" style="margin-top:14px">Um índice B-tree composto devolve a página já ordenada e completa em uma consulta. No Cassandra, cada resultado exige ler o registro canônico.</p>
+      </div>
+      <div class="col-rule fragment" data-fragment-index="2">
+        <p><span class="tag hip">hipótese H2</span></p>
+        <h3 style="margin-top:16px">O painel favorece o wide-column</h3>
+        <p class="small" style="margin-top:14px">Modelar pela consulta permite pré-agregar na escrita. A leitura toca poucas partições pequenas, enquanto o PostgreSQL normalizado agrega na leitura.</p>
+      </div>
+      <div class="col-rule fragment" data-fragment-index="3">
+        <p><span class="tag hip">hipótese H3</span></p>
+        <h3 style="margin-top:16px">Na escrita, pesa a durabilidade</h3>
+        <p class="small" style="margin-top:14px">Sob concorrência, a diferença depende de quando cada banco confirma: antes ou depois do <code>fsync</code>. Não só do modelo de dados.</p>
+      </div>
+    </div>
+    <p class="lead fragment" data-fragment-index="4" style="margin-top:56px">Mesmo conjunto lógico. Mesma API. Mesma requisição. Só muda <code>/api/{postgresql|cassandra}</code>.</p>
+  </div>
+  <div class="source">docs/benchmark-methodology.md · Pergunta e hipóteses</div>
+  <aside class="notes">
+    <p><strong>⏱ 2:00–2:40 · Paulo assume.</strong> Este é o compromisso metodológico. Não é uma competição em que torcemos pelo NoSQL.</p>
+    <p>[CLIQUE 1] H1: busca por chave favorece o PostgreSQL. [CLIQUE 2] H2: o painel favorece o Cassandra por causa da pré-agregação. [CLIQUE 3] H3: na escrita, a política de durabilidade pesa mais que o modelo.</p>
+    <p>Diga explicitamente: "As três foram escritas antes de medir. No fim, vamos dizer quais se sustentaram."</p>
+    <p>[CLIQUE 4] A comparação é justa por construção: a mesma requisição HTTP vai para a mesma API, que só troca o adaptador de armazenamento. Justificativa da dupla: eventos de segurança são o caso clássico de série temporal com muita escrita (wide-column), mas correção com revisão e unicidade global de UUID são naturais no relacional. Isso torna a comparação honesta.</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+  05 · PARADIGMAS
+========================================================== -->
+<section id="paradigmas">
+  <section>
+    <div class="frame">
+      <p class="kicker">Fundamentação</p>
+      <h2>Um modelo pergunta <em>o que os dados são</em>. O outro, <em>como serão lidos</em>.</h2>
+      <div class="cols c2" style="margin-top:50px">
+        <div class="col-rule pg">
+          <h3><span class="db pg">Relacional · PostgreSQL</span></h3>
+          <ul class="clean small" style="margin-top:20px">
+            <li class="fragment" data-fragment-index="1">Normalização: cada evento existe <strong>uma vez</strong>; integridade declarada (PK, FK, CHECK).</li>
+            <li class="fragment" data-fragment-index="1">Índices <strong>B-tree</strong> por padrão de acesso; o <strong>planejador</strong> escolhe o caminho a cada consulta.</li>
+            <li class="fragment" data-fragment-index="1">SQL ad hoc, <code>GROUP BY</code>, transações ACID entre tabelas.</li>
+          </ul>
+          <svg class="dia fragment" data-fragment-index="1" viewBox="0 0 760 200" width="760" height="200" style="margin-top:20px" aria-label="Tabela normalizada com índice B-tree">
+            <rect x="0" y="16" width="300" height="168" class="box pg"/>
+            <text x="20" y="50" class="t-mono-ink">events</text>
+            <g class="fill-soft-pg"><rect x="20" y="66" width="260" height="16"/><rect x="20" y="92" width="260" height="16"/><rect x="20" y="118" width="260" height="16"/><rect x="20" y="144" width="260" height="16"/></g>
+            <circle cx="560" cy="40" r="14" class="fill-pg"/>
+            <circle cx="480" cy="110" r="12" class="fill-pg"/><circle cx="640" cy="110" r="12" class="fill-pg"/>
+            <g class="fill-pg"><circle cx="440" cy="172" r="9"/><circle cx="520" cy="172" r="9"/><circle cx="600" cy="172" r="9"/><circle cx="680" cy="172" r="9"/></g>
+            <path d="M552 52L486 98M568 52L634 98M474 122L446 162M486 122L514 162M634 122L606 162M646 122L674 162" class="wire pg"/>
+            <path d="M420 172H310" class="wire pg"/>
+            <text x="560" y="10" text-anchor="middle" class="t-mono">índice B-tree → linha</text>
+          </svg>
+        </div>
+        <div class="col-rule cs">
+          <h3><span class="db cs">Wide-column · Cassandra</span></h3>
+          <ul class="clean small" style="margin-top:20px">
+            <li class="fragment" data-fragment-index="2">A <strong>partition key</strong> vira um token que decide o nó; dentro da partição, linhas ordenadas pelas <strong>clustering keys</strong>.</li>
+            <li class="fragment" data-fragment-index="2">Sem joins nem FKs: <strong>uma tabela por consulta</strong> (desnormalização, projeções).</li>
+            <li class="fragment" data-fragment-index="2">Consulta exige a chave de partição completa; <code>ALLOW FILTERING</code> nunca é usado.</li>
+          </ul>
+          <svg class="dia fragment" data-fragment-index="2" viewBox="0 0 760 200" width="760" height="200" style="margin-top:20px" aria-label="Partições com linhas ordenadas por clustering">
+            <text x="0" y="10" class="t-mono">(device_id, event_date) → partição</text>
+            <g>
+              <rect x="0" y="26" width="220" height="160" class="box cs"/>
+              <rect x="250" y="26" width="220" height="160" class="box cs"/>
+              <rect x="500" y="26" width="220" height="160" class="box cs"/>
+              <text x="12" y="56" class="t-mono-ink" style="font-size:19px">sensor-06 · 27/10</text>
+              <text x="262" y="56" class="t-mono-ink" style="font-size:19px">sensor-06 · 26/10</text>
+              <text x="512" y="56" class="t-mono-ink" style="font-size:19px">fw-01 · 27/10</text>
+              <g class="fill-soft-cs">
+                <rect x="14" y="72" width="192" height="14"/><rect x="14" y="94" width="192" height="14"/><rect x="14" y="116" width="192" height="14"/><rect x="14" y="138" width="192" height="14"/><rect x="14" y="160" width="192" height="14"/>
+                <rect x="264" y="72" width="192" height="14"/><rect x="264" y="94" width="192" height="14"/><rect x="264" y="116" width="192" height="14"/>
+                <rect x="514" y="72" width="192" height="14"/><rect x="514" y="94" width="192" height="14"/>
+              </g>
+              <path d="M740 72V172" class="wire signal"/><path d="M732 162L740 176L748 162" class="wire signal"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <p class="small muted fragment" data-fragment-index="3" style="margin-top:30px">No relacional, o modelo nasce das entidades; no wide-column, nasce das perguntas. Nenhum dos dois está "errado": cada um aceita um custo diferente.</p>
+    </div>
+    <div class="source">docs/entregas/10-11-pesquisa-cassandra.md · docs/entregas/17-11-vantagens-problema-modelagem.md · ↓ aprofundamentos</div>
+    <aside class="notes">
+      <p><strong>⏱ 2:40–3:30 · Paulo.</strong> [CLIQUE 1] No relacional, o modelo nasce das entidades: um evento, um dispositivo, uma reserva de UUID. O banco garante integridade e o planejador decide, a cada consulta, como usar os índices B-tree. Por isso aceita perguntas que ninguém previu.</p>
+      <p>[CLIQUE 2] No wide-column, o modelo nasce das consultas. A chave de partição passa por um hash e vira um token, que decide em qual nó a partição mora. Dentro da partição, as linhas ficam fisicamente ordenadas pelas colunas de clustering. Para responder a outra pergunta, cria-se outra tabela com outra chave: isso é desnormalização.</p>
+      <p>[CLIQUE 3] Frase-chave: "Nenhum dos dois está errado; cada um aceita um custo diferente." Para a arquitetura distribuída e a pesquisa de mercado, há slides abaixo (↓), se o professor perguntar.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Arquitetura distribuída do Cassandra</p>
+      <h2 class="mid">O Cassandra foi desenhado para um anel de nós. Nós medimos um nó só.</h2>
+      <div class="cols c-5-7" style="margin-top:40px">
+        <svg class="dia" viewBox="0 0 640 560" width="640" height="560" aria-label="Anel de nós com réplicas">
+          <circle cx="320" cy="270" r="200" fill="none" class="rule" stroke-width="2"/>
+          <g>
+            <circle cx="320" cy="70" r="30" class="box"/><circle cx="493" cy="170" r="30" class="box cs"/><circle cx="493" cy="370" r="30" class="box cs"/>
+            <circle cx="320" cy="470" r="30" class="box cs"/><circle cx="147" cy="370" r="30" class="box"/><circle cx="147" cy="170" r="30" class="box signal"/>
+          </g>
+          <text x="320" y="78" text-anchor="middle" class="t-mono-ink">N1</text><text x="493" y="178" text-anchor="middle" class="t-mono-ink">N2</text>
+          <text x="493" y="378" text-anchor="middle" class="t-mono-ink">N3</text><text x="320" y="478" text-anchor="middle" class="t-mono-ink">N4</text>
+          <text x="147" y="378" text-anchor="middle" class="t-mono-ink">N5</text><text x="147" y="178" text-anchor="middle" class="t-mono-ink">N6</text>
+          <path d="M175 160 C 300 120, 380 130, 463 165" class="wire signal"/>
+          <path d="M170 190 C 300 260, 400 330, 465 362" class="wire signal"/>
+          <path d="M165 195 C 220 330, 270 420, 300 445" class="wire signal"/>
+          <text x="20" y="120" class="t-mono">coordenador</text>
+          <text x="320" y="262" text-anchor="middle" class="t-strong" style="font-size:26px">token = hash(partition key)</text>
+          <text x="320" y="296" text-anchor="middle" class="t-mono">RF = 3: três réplicas (teal)</text>
+          <text x="320" y="548" text-anchor="middle" class="t-mono">ilustração conceitual, não medida</text>
+        </svg>
+        <div>
+          <ul class="clean small">
+            <li><strong>Sem mestre:</strong> qualquer nó coordena; gossip espalha a topologia; faixas de tokens (vnodes) distribuem as partições.</li>
+            <li><strong>Consistência ajustável:</strong> ONE, QUORUM, LOCAL_QUORUM… Com R + W &gt; RF a leitura vê a última escrita confirmada. LWT (Paxos) linearizam uma partição.</li>
+            <li><strong>Escrita LSM:</strong> commit log + memtable → SSTables imutáveis → compactação. Escrever não lê o dado anterior.</li>
+          </ul>
+          <div class="note alert" style="margin-top:30px"><strong>Nosso laboratório:</strong> 1 nó, <code>NetworkTopologyStrategy {datacenter1: 1}</code>, LOCAL_QUORUM e LOCAL_SERIAL equivalem ao único nó. Não demonstra escalabilidade horizontal, replicação nem tolerância a falhas. Não extrapolamos números de um nó para um cluster.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/entregas/10-11-pesquisa-cassandra.md §3 · database/cassandra/001_events.cql · docs/architecture.md (Um nó Cassandra)</div>
+    <aside class="notes">
+      <p><strong>Opcional.</strong> Use se perguntarem "e a escalabilidade?". O ponto honesto: as vantagens de produção do Cassandra (escala linear, multi-datacenter, ausência de ponto único de falha) dependem de vários nós. Com um nó e RF=1, LOCAL_QUORUM é o próprio nó. Usamos um nó porque a máquina tem 16 GB e o objetivo era comparar modelagem e consultas.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Pesquisa sobre o paradigma</p>
+      <h2 class="mid">Bigtable + Dynamo: herança, licença e onde o paradigma é usado.</h2>
+      <div class="cols c3" style="margin-top:44px">
+        <div class="col-rule cs">
+          <h3>Origem e licença</h3>
+          <p class="small" style="margin-top:12px">Modelo de dados do Google Bigtable (2006) e distribuição do Amazon Dynamo (2007). Criado no Facebook (2008), projeto de topo da Apache desde 2010. <strong>Apache License 2.0</strong>; download em cassandra.apache.org e imagem oficial <code>cassandra</code>.</p>
+        </div>
+        <div class="col-rule">
+          <h3>Bom para</h3>
+          <p class="small" style="margin-top:12px">Séries temporais e telemetria, <strong>logs e eventos de segurança</strong>, mensagens, feeds, contadores em tempo real; acesso por chaves conhecidas e muita escrita.</p>
+          <h3 style="margin-top:22px">Ruim para</h3>
+          <p class="small" style="margin-top:12px">Consultas ad hoc, joins, relatórios sobre toda a base, transações entre entidades, bases pequenas.</p>
+        </div>
+        <div class="col-rule">
+          <h3>Mercado (relatos públicos)</h3>
+          <p class="small" style="margin-top:12px">Apple, Netflix, Instagram/Meta, Uber. O Discord migrou para ScyllaDB, outro wide-column compatível com CQL. Portes relatados pelas empresas, não verificados de forma independente.</p>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/entregas/10-11-pesquisa-cassandra.md §§1, 2, 6 e 7</div>
+    <aside class="notes"><p><strong>Opcional (critério Pesquisa).</strong> Ressalte a origem dupla e por que o cenário de eventos de segurança está na lista dos casos adequados. O caso Discord ilustra custos operacionais (compactação, GC da JVM).</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> B-tree e planejamento</p>
+      <h2 class="mid">No índice composto, a ordem das colunas é a ordem da resposta.</h2>
+      <div class="cols c-7-5" style="margin-top:40px">
+<pre class="pg"><code class="language-sql" data-trim data-line-numbers="1|2-3|4-5">
+CREATE INDEX events_device_time_idx
+  ON events (device_id,               -- igualdade
+             occurred_at DESC,         -- intervalo e ordenação
+             event_id DESC);           -- desempate do cursor
+-- Q3: índice parcial, só alertas
+CREATE INDEX events_alert_severity_time_idx
+  ON events (severity, occurred_at DESC, event_id DESC)
+  WHERE category = 'alert';
+</code></pre>
+        <div>
+          <p class="small">O planejador desce a árvore até <code>device_id</code>, percorre o intervalo já na ordem pedida e para no <code>LIMIT</code> (página + 1). Não há ordenação extra.</p>
+          <div class="note pg" style="margin-top:26px">Plano registrado pela validação de 5 M (primeira página de Q1): <strong><span data-f="bulk.plan.node"></span></strong> em <code data-f="bulk.plan.index"></code>, <span data-f="bulk.plan.rows" data-fmt="int"></span> linhas, <span data-f="bulk.plan.execution_ms" data-fmt="f3"></span> ms de execução.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">database/postgresql/001_events.sql · data/bulk/reports/validate-5000000-20261124T091629Z.json (first_page_plans)</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Igualdade primeiro, depois o intervalo de tempo, depois o desempate. É a mesma ordem da cláusula ORDER BY, por isso o banco não ordena nada. O índice parcial do Q3 evita indexar eventos que não são alertas. O plano citado vem do EXPLAIN (ANALYZE, BUFFERS) gravado pela validação de 5 M.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  06 · MODELAGEM (Auto-Animate)
+========================================================== -->
+<section id="modelagem-a" data-auto-animate>
+  <div class="frame">
+    <p class="kicker">Decisões de modelagem</p>
+    <h2 data-id="model-title">Antes da consulta, existe uma decisão de modelagem.</h2>
+    <div class="cols c-7-5" style="margin-top:50px; align-items:center">
+<div class="evt-card" data-id="evt">{
+  <span class="k">"event_id"</span>:    <span class="imm">"04a51d3e-…-fac6cf4d9759"</span>,
+  <span class="k">"occurred_at"</span>: <span class="imm">"2026-11-06T12:00:00.000Z"</span>,
+  <span class="k">"event_date"</span>:  <span class="imm">"2026-11-06"</span>,
+  <span class="k">"device_id"</span>:   <span class="imm">"soc-sensor-01"</span>,
+  <span class="k">"source_ip"</span>:   <span class="imm">"192.0.2.10"</span>,
+  <span class="k">"category"</span>:    <span class="imm">"alert"</span>,
+  <span class="k">"severity"</span>:    <span class="imm">4</span>,
+  <span class="k">"outcome"</span>:     <span class="mut">"unknown"</span>,
+  <span class="k">"message"</span>:     <span class="mut">"Alerta sintético…"</span>,
+  <span class="k">"metadata"</span>:    <span class="mut">{"synthetic": true}</span>
+}</div>
+      <div>
+        <p class="lead" style="margin-top:0">Um <strong>evento lógico</strong>: um UUID, independentemente de quantas linhas físicas o representem.</p>
+        <div class="note" style="margin-top:30px">Branco: identidade e chaves de roteamento, imutáveis. Âmbar: conteúdo mutável, alterado só com revisão esperada.</div>
+      </div>
+    </div>
+  </div>
+  <div class="source">docs/data-model.md · exemplo completo do contrato</div>
+  <aside class="notes">
+    <p><strong>⏱ 3:30–3:50 · Paulo.</strong> Mostre um evento de verdade, do contrato. "Para o projeto, um registro é um evento lógico com um UUID. Quantas linhas físicas ele vira é uma decisão de modelagem." Destaque a cor: identidade imutável em branco, conteúdo mutável em âmbar. [AVANÇAR: o evento vai se transformar]</p>
+  </aside>
+</section>
+
+<section id="modelagem">
+  <section data-auto-animate>
+    <div class="frame">
+      <p class="kicker">Decisões de modelagem</p>
+      <h2 data-id="model-title" class="mid">O mesmo evento vira estruturas diferentes.</h2>
+      <div class="cols" style="grid-template-columns: 330px 1fr 1fr; gap:44px; margin-top:34px">
+<div class="evt-card small" data-id="evt">{
+  <span class="k">"event_id"</span>,
+  <span class="k">"occurred_at"</span>,
+  <span class="k">"event_date"</span>,
+  <span class="k">"device_id"</span>,
+  <span class="k">"source_ip"</span>,
+  <span class="k">"category"</span>,
+  <span class="k">"severity"</span>,
+  <span class="mut">"outcome"</span>,
+  <span class="mut">"message"</span>,
+  <span class="mut">"metadata"</span>
+}</div>
+        <div data-id="pg-col">
+          <p class="db pg" style="font-size:30px">PostgreSQL · normalizado</p>
+          <div class="struct pg" style="margin-top:18px"><div class="nm">events</div><div class="ky"><b>PK</b> event_id · FK device_id · todas as colunas tipadas (timestamptz, inet, jsonb)</div><div class="rl">o evento, uma única vez</div></div>
+          <div class="struct pg"><div class="nm">event_registry</div><div class="ky"><b>PK</b> event_id · deleted</div><div class="rl">reserva o UUID; impede reutilizar após DELETE</div></div>
+          <div class="struct pg"><div class="nm">devices</div><div class="ky"><b>PK</b> device_id</div><div class="rl">identidade do dispositivo (FK)</div></div>
+          <div class="struct pg"><div class="nm">4 índices B-tree</div><div class="ky">device · ip · alertas (parcial) · <b>cobertura</b> (occurred_at) INCLUDE (category, severity)</div><div class="rl">Q1, Q2, Q3 e painel (agrega na leitura)</div></div>
+        </div>
+        <div data-id="cs-col">
+          <p class="db cs" style="font-size:30px">Cassandra · por consulta</p>
+          <div class="struct cs" style="margin-top:18px"><div class="nm">events_by_id</div><div class="ky"><b>K</b> event_id · payload, revision, lifecycle</div><div class="rl">registro canônico: autoridade de conteúdo e estado</div></div>
+          <div class="struct cs"><div class="nm">events_by_device_day · by_ip_day</div><div class="ky"><b>K</b> (device_id | source_ip, event_date) · <b>C</b> occurred_at DESC, event_id DESC</div><div class="rl">projeções Q1 e Q2: só chaves imutáveis</div></div>
+          <div class="struct cs"><div class="nm">alerts_by_severity_day</div><div class="ky"><b>K</b> (severity, event_date) · <b>C</b> occurred_at DESC, event_id DESC</div><div class="rl">projeção Q3: só alertas</div></div>
+          <div class="struct cs"><div class="nm">event_counts_by_day</div><div class="ky"><b>K</b> event_date · <b>C</b> hour, category, severity · <b>counter</b></div><div class="rl">painel pré-agregado na escrita</div></div>
+        </div>
+      </div>
+      <p class="small fragment" style="margin-top:22px">Setas do Cassandra são da aplicação, não do banco: <strong>projeções guardam só chaves</strong>; o conteúdo mutável é lido de <code>events_by_id</code>. Menos amplificação no UPDATE, uma leitura extra por resultado.</p>
+    </div>
+    <div class="source">database/postgresql/001–002 · database/cassandra/001–003 · <b>K</b> partition key · <b>C</b> clustering key · ↓ esquemas e amplificação</div>
+    <aside class="notes">
+      <p><strong>⏱ 3:50–5:00 · Paulo.</strong> [Auto-Animate: o cartão encolhe para a esquerda e surgem as duas colunas.]</p>
+      <p>PostgreSQL: o evento existe uma vez em <code>events</code>; <code>event_registry</code> reserva o UUID para sempre, inclusive depois do DELETE; <code>devices</code> garante a FK. Quatro índices, um por padrão de acesso, incluindo um índice de cobertura para o painel: ele já contém categoria e severidade, então a agregação lê só o índice.</p>
+      <p>Cassandra: uma tabela canônica por UUID e uma tabela para cada pergunta. K é a chave de partição, C são as de clustering. A decisão mais importante: as projeções guardam só as chaves imutáveis. Mensagem e metadados ficam só no canônico. Por quê? Se copiássemos o conteúdo em três ou quatro tabelas, cada UPDATE viraria três ou quatro escritas e poderia divergir. [CLIQUE] O preço aparece daqui a pouco: uma leitura extra por resultado.</p>
+      <p>A tabela de contadores é a resposta do painel escrita pronta. Pergunta provável: "por que outcome não é dimensão do contador?" Porque é mutável; um PUT teria de mover a contagem.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Esquema relacional real</p>
+      <h2 class="mid">PostgreSQL: integridade declarada e índices por padrão de acesso.</h2>
+      <div style="margin-top:30px">
+<pre class="pg"><code class="language-sql" data-trim data-line-numbers="1-2|4-7|9-14|16-17">
+CREATE TABLE event_registry (event_id uuid PRIMARY KEY,
+                             deleted boolean NOT NULL DEFAULT false);
+
+CREATE TABLE events (
+  event_id uuid PRIMARY KEY REFERENCES event_registry ON DELETE RESTRICT,
+  occurred_at timestamptz NOT NULL, event_date date NOT NULL,
+  device_id text NOT NULL REFERENCES devices ON DELETE RESTRICT,
+  source_ip inet NOT NULL, category text NOT NULL, event_type text NOT NULL,
+  severity smallint NOT NULL CHECK (severity BETWEEN 1 AND 5),
+  outcome text NOT NULL, message text NOT NULL, metadata jsonb NOT NULL,
+  revision bigint NOT NULL CHECK (revision >= 1),
+  CHECK (event_date = (occurred_at AT TIME ZONE 'UTC')::date),
+  CHECK (date_trunc('milliseconds', occurred_at) = occurred_at));
+-- + CHECKs de UUID v4, IP de host e combinação categoria/tipo
+
+CREATE INDEX events_time_cover_idx ON events (occurred_at)
+  INCLUDE (category, severity);          -- painel: index-only scan
+</code></pre>
+      </div>
+    </div>
+    <div class="source">database/postgresql/001_events.sql · 002_dashboard.sql (trecho; esquemas aditivos, sem DROP)</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Percorra com as setas: a reserva de UUID, as FKs com RESTRICT (sem cascata), os CHECKs que garantem data UTC e precisão de milissegundos, e o índice de cobertura do painel. Ele foi acrescentado na Task 04 para dar ao PostgreSQL o melhor caminho de leitura possível: não houve concorrente mal configurado.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Esquema wide-column real</p>
+      <h2 class="mid">Cassandra: a chave primária é o plano de acesso.</h2>
+      <div style="margin-top:30px">
+<pre class="cs"><code class="language-sql" data-trim data-line-numbers="1-2|4-7|9-11|13-15">
+CREATE TABLE cyberguard.events_by_id (event_id uuid PRIMARY KEY,
+  payload text, revision bigint, lifecycle text);  -- pending|active|deleting|deleted
+
+CREATE TABLE cyberguard.events_by_device_day (
+  device_id text, event_date date, occurred_at timestamp, event_id uuid,
+  PRIMARY KEY ((device_id, event_date), occurred_at, event_id)
+) WITH CLUSTERING ORDER BY (occurred_at DESC, event_id DESC);
+
+CREATE TABLE cyberguard.event_counts_by_day (
+  event_date date, hour tinyint, category text, severity smallint, events counter,
+  PRIMARY KEY ((event_date), hour, category, severity));   -- ≤ 24 × 15 células/dia
+
+CREATE TABLE cyberguard.rollup_pending_by_day (             -- versão final (schema 003)
+  event_date date, event_id uuid,
+  PRIMARY KEY ((event_date), event_id));
+</code></pre>
+      </div>
+    </div>
+    <div class="source">database/cassandra/001_events.cql · 002_rollup.cql · 003_rollup_guard.cql (keyspace NetworkTopologyStrategy, datacenter1: 1)</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Os parênteses duplos marcam a chave de partição composta. <code>events_by_ip_day</code> e <code>alerts_by_severity_day</code> seguem o mesmo desenho. A tabela <code>rollup_pending_by_day</code> é da versão final (auditoria); explico no fim. Não há TTL: expirar projeções e conteúdo de forma independente criaria inconsistência.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Amplificação e armazenamento</p>
+      <h2 class="mid">Um evento lógico, quantas linhas físicas?</h2>
+      <div class="cols c2" style="margin-top:40px">
+        <div>
+          <div class="cols c2">
+            <div><div class="figure-num md pg-ink" data-f="bulk.events" data-fmt="int"></div><p class="figure-cap">linhas em <code>events</code> (PostgreSQL): 5 M do dataset + 24 da amostra</p></div>
+            <div><div class="figure-num md cs-ink" data-f="bulk.csLive" data-fmt="int"></div><p class="figure-cap">linhas vivas do dataset no Cassandra: <strong>3N + A</strong> (canônico + 2 projeções + <span data-f="bulk.alerts" data-fmt="int"></span> alertas)</p></div>
+          </div>
+          <div class="note" style="margin-top:34px">O rollup soma <span data-f="bulk.cells" data-fmt="int"></span> células de contador em 5 M. Elas não são eventos, e marcadores de exclusão, tombstones e linhas de dispositivos também não contam.</div>
+        </div>
+        <div>
+          <table class="data">
+            <thead><tr><th>Medida em 5 M (Windows)</th><th class="n">Tamanho</th></tr></thead>
+            <tbody>
+              <tr><td>PostgreSQL · <code>pg_database_size</code> (tabelas + índices)</td><td class="n" data-f="bulk.pgDb" data-fmt="gb"></td></tr>
+              <tr><td>Cassandra · keyspace <code>cyberguard</code> em disco (<code>du</code>, após flush)</td><td class="n" data-f="bulk.csKs" data-fmt="gb"></td></tr>
+              <tr><td>Cassandra · <code>system</code> (inclui <code>system.paxos</code> das LWT)</td><td class="n" data-f="bulk.csSys" data-fmt="gb"></td></tr>
+            </tbody>
+          </table>
+          <div class="note alert" style="margin-top:28px"><strong>Condições diferentes:</strong> SSTables comprimidas e medidas com <code>du</code> × tamanho lógico do PostgreSQL com 5 índices e a tabela de reservas. Não é uma comparação de eficiência de armazenamento.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">data/bulk/reports/validate-5000000-20261124T091629Z.json · environment.json de 20261124T095108Z-main · docs/data-model.md (Contagens e amplificação)</div>
+    <aside class="notes"><p><strong>Opcional.</strong> 3N + A: N linhas canônicas, N de dispositivo, N de IP e A de alertas. É a desnormalização tornada concreta. Armazenamento: os números estão aqui porque o professor pede documentação do tamanho, mas as fronteiras de medição são diferentes, então não tiramos conclusão de eficiência. O Cassandra comprime SSTables; o PostgreSQL mantém cinco índices B-tree e a tabela de reservas.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  07 · ARQUITETURA
+========================================================== -->
+<section id="arquitetura">
+  <section>
+    <div class="frame">
+      <p class="kicker">Implementação</p>
+      <h2 class="mid">Da geração à tela: cada peça tem uma única responsabilidade.</h2>
+      <svg class="dia" viewBox="0 0 1680 640" width="1680" height="640" style="margin-top:28px" aria-label="Arquitetura do CyberGuard">
+        <g class="fragment" data-fragment-index="1">
+          <rect x="0" y="40" width="430" height="180" class="box signal"/>
+          <text x="24" y="84" class="t-strong" style="font-size:30px">Python</text>
+          <text x="24" y="120" class="t-mono-ink">geração · carga · validação</text>
+          <text x="24" y="150" class="t-mono">seed fixa · streaming</text>
+          <text x="24" y="178" class="t-mono">manifesto SHA-256 · checkpoint</text>
+          <text x="24" y="206" class="t-mono">benchmarks (executor separado)</text>
+          <path d="M430 130 H 594" class="wire signal thick"/><path d="M582 122L596 130L582 138" class="wire signal thick"/>
+          <text x="512" y="116" text-anchor="middle" class="t-mono">POST</text>
+          <text x="512" y="160" text-anchor="middle" class="t-mono">/events</text>
+        </g>
+        <g class="fragment" data-fragment-index="2">
+          <rect x="600" y="40" width="550" height="460" class="box"/>
+          <text x="628" y="88" class="t-strong" style="font-size:32px">API Rust · Axum + Tokio</text>
+          <text x="628" y="122" class="t-mono">monólito modular, build release</text>
+          <text x="628" y="176" class="t-mono-ink">domain · UUID v4, UTC, IP, enums</text>
+          <text x="628" y="214" class="t-mono-ink">api · rota /api/{source}/…</text>
+          <text x="628" y="252" class="t-mono-ink">analytics · contratos Q1–Q3, painel</text>
+          <text x="628" y="290" class="t-mono-ink">storage · adaptadores SQL e CQL</text>
+          <text x="628" y="344" class="t-mono">Server-Timing: db;dur=… (medição)</text>
+          <text x="628" y="378" class="t-mono">prazos: SQL 24 s · HTTP 30 s · pool 16</text>
+          <text x="628" y="412" class="t-mono">erros sanitizados: 400 404 409 503</text>
+          <text x="628" y="446" class="t-mono">CORS: uma origem local · loopback</text>
+        </g>
+        <g class="fragment" data-fragment-index="3">
+          <path d="M1150 150 H 1264" class="wire pg thick"/><path d="M1252 142L1266 150L1252 158" class="wire pg thick"/>
+          <text x="1207" y="136" text-anchor="middle" class="t-mono">SQLx</text>
+          <rect x="1270" y="60" width="410" height="180" class="box pg"/>
+          <circle cx="1302" cy="102" r="11" class="fill-pg"/>
+          <text x="1324" y="112" class="t-strong" style="font-size:30px">PostgreSQL 17.11</text>
+          <text x="1294" y="152" class="t-mono-ink">transação por escrita</text>
+          <text x="1294" y="184" class="t-mono">FOR UPDATE na reserva do UUID</text>
+          <text x="1294" y="214" class="t-mono">agrega o painel na leitura</text>
+          <path d="M1150 380 H 1264" class="wire cs thick"/><path d="M1252 372L1266 380L1252 388" class="wire cs thick"/>
+          <text x="1207" y="366" text-anchor="middle" class="t-mono">Scylla</text>
+          <text x="1207" y="410" text-anchor="middle" class="t-mono">driver</text>
+          <rect x="1270" y="290" width="410" height="210" class="box cs"/>
+          <path d="M1302 318L1313 332L1302 346L1291 332Z" class="fill-cs"/>
+          <text x="1324" y="342" class="t-strong" style="font-size:30px">Cassandra 5.0.9</text>
+          <text x="1294" y="382" class="t-mono-ink">LWT + logged batch</text>
+          <text x="1294" y="414" class="t-mono">prepared statements</text>
+          <text x="1294" y="444" class="t-mono">leituras canônicas (conc. 32)</text>
+          <text x="1294" y="474" class="t-mono">contadores do painel</text>
+        </g>
+        <g class="fragment" data-fragment-index="4">
+          <rect x="0" y="320" width="430" height="180" class="box signal"/>
+          <text x="24" y="364" class="t-strong" style="font-size:30px">Dashboard Svelte 5</text>
+          <text x="24" y="400" class="t-mono-ink">TypeScript · Vite · runes</text>
+          <text x="24" y="430" class="t-mono">visão geral · investigação</text>
+          <text x="24" y="458" class="t-mono">comparação ao vivo · benchmarks</text>
+          <text x="24" y="486" class="t-mono">sem credenciais no navegador</text>
+          <path d="M430 410 H 594" class="wire signal thick"/><path d="M582 402L596 410L582 418" class="wire signal thick"/>
+          <text x="512" y="396" text-anchor="middle" class="t-mono">GET /api</text>
+          <text x="512" y="440" text-anchor="middle" class="t-mono">proxy Vite</text>
+        </g>
+        <g class="fragment" data-fragment-index="5">
+          <text x="840" y="590" text-anchor="middle" class="t-strong" style="font-size:27px;fill:var(--signal)">Cada requisição escolhe uma fonte pelo caminho. Não há escrita dupla nem transação entre bancos.</text>
+        </g>
+      </svg>
+    </div>
+    <div class="source">docs/architecture.md · backend/src/{api,domain,analytics,storage} · scripts/ · benchmarks/ · frontend/</div>
+    <aside class="notes">
+      <p><strong>⏱ 5:00–5:50 · Pedro.</strong> Construa o diagrama clique a clique.</p>
+      <p>[CLIQUE 1] Python: gera a massa de forma determinística, carrega pela API (não por atalho no banco), valida e roda os benchmarks. O executor experimental fica fora da API de propósito: repetição e medição não se misturam com consultas de negócio.</p>
+      <p>[CLIQUE 2] A API em Rust com Axum e Tokio é um monólito modular: o módulo de domínio valida tudo antes de qualquer I/O; analytics define o mesmo contrato para os dois bancos; storage tem um adaptador para cada banco. Ela devolve o cabeçalho Server-Timing com o tempo do adaptador: é a nossa segunda régua de medição.</p>
+      <p>[CLIQUE 3] Os dois bancos. No PostgreSQL, toda escrita é uma transação. No Cassandra, o ciclo de vida usa transações leves (LWT) e batch.</p>
+      <p>[CLIQUE 4] O dashboard Svelte consulta a mesma API; o navegador nunca recebe credenciais.</p>
+      <p>[CLIQUE 5] Frase-chave: cada requisição escolhe um banco. Não escondemos escrita dupla. Ver ↓ para contrato da API e ciclo de vida.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> CRUD e contrato HTTP</p>
+      <h2 class="mid">CRUD equivalente nos dois bancos, com revisão esperada.</h2>
+      <table class="data" style="margin-top:36px">
+        <thead><tr><th>Operação</th><th>Rota</th><th>Respostas e regras</th></tr></thead>
+        <tbody>
+          <tr><td>CREATE</td><td><code>POST /api/{source}/events</code></td><td>201 novo · 200 repetição idêntica · 409 conflito ou UUID excluído</td></tr>
+          <tr><td>READ</td><td><code>GET /api/{source}/events/{id}</code></td><td>200 ativo · 404 inexistente/excluído · 503 <code>operation_pending</code></td></tr>
+          <tr><td>UPDATE</td><td><code>PUT …/events/{id}</code></td><td>só outcome, message, metadata · <code>expected_revision</code> · 409 revisão antiga</td></tr>
+          <tr><td>DELETE</td><td><code>DELETE …/events/{id}?expected_revision=N</code></td><td>204 · UUID continua reservado e nunca é reutilizado</td></tr>
+          <tr><td>Q1 · Q2 · Q3</td><td><code>GET /api/{source}/queries/{device|ip|alerts}</code></td><td>≤ 7 datas · page_size ≤ 100 · cursor keyset · Server-Timing</td></tr>
+          <tr><td>Painel</td><td><code>GET /api/{source}/stats/overview</code></td><td>horas inteiras UTC · filtros de categoria e severidade · JSON idêntico</td></tr>
+          <tr><td>Reparo</td><td><code>POST /api/cassandra/events/{id}/repair</code></td><td>conclui operações interrompidas por ID (pending → active, deleting → deleted)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="source">README.md (API) · docs/consistency.md · scripts/validation/test_integration.py (10 testes HTTP nos dois bancos)</div>
+    <aside class="notes"><p><strong>Opcional (critério CRUD).</strong> O mesmo corpo funciona nos dois bancos; só muda o source. A idempotência por UUID permite repetir um CREATE com segurança: repetição idêntica devolve 200 sem duplicar. O DELETE preserva a reserva para que um retry antigo não ressuscite o evento.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Escrita sem transação SQL</p>
+      <h2 class="mid">No Cassandra, o ciclo de vida substitui a transação.</h2>
+      <div style="margin-top:50px">
+        <p class="seq-label"><span class="db cs">CREATE e DELETE no Cassandra</span></p>
+        <div class="seq">
+          <div class="st cs fragment"><span class="k">LWT</span><span class="h">pending</span><span class="d">reserva o UUID com <code>IF NOT EXISTS</code></span></div>
+          <div class="st cs fragment"><span class="k">logged batch</span><span class="h">projeções</span><span class="d">2 ou 3 tabelas de consulta</span></div>
+          <div class="st cs fragment"><span class="k">LWT</span><span class="h">active</span><span class="d"><code>IF lifecycle='pending'</code>; só então responde 201</span></div>
+          <div class="st cs fragment"><span class="k">LWT</span><span class="h">deleting</span><span class="d">DELETE condicional pela revisão; some das consultas</span></div>
+          <div class="st cs fragment"><span class="k">batch + LWT</span><span class="h">deleted</span><span class="d">remove projeções e payload; UUID fica reservado</span></div>
+        </div>
+        <div class="cols c2" style="margin-top:56px">
+          <div class="note cs">Logged batch garante que as mutações serão aplicadas, mas <strong>não isola leituras</strong> como uma transação SQL. Por isso consultas ignoram <code>pending</code>, e o READ responde 503.</div>
+          <div class="note pg">No PostgreSQL, CREATE grava dispositivo, reserva e evento <strong>em uma transação</strong>; erro antes do commit faz rollback.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/consistency.md (CREATE, UPDATE, DELETE, Recuperação por ID) · backend/src/storage/cassandra.rs</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Se a API cair no meio, o estado durável diz onde parou; o repair ou a repetição idêntica do CREATE conclui a operação. A carga de 5 M usou isso: checkpoint por chunk e reenvio do chunk incompleto. Ponto a guardar para a auditoria: o contador do painel muda exatamente na transição para active (+1) e para deleted (−1).</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  08 · MASSA DE DADOS
+========================================================== -->
+<section id="massa">
+  <section>
+    <div class="frame">
+      <p class="kicker">Massa de dados</p>
+      <h2 class="mid">Reprodutível antes de ser grande.</h2>
+      <div class="cols c-4-8" style="margin-top:36px">
+        <div>
+          <ul class="clean small">
+            <li><strong>Sintética e determinística:</strong> <code>event(i)</code> é função pura de dataset, seed <span class="mono" data-f="bulk.seed"></span> e índice. SHA-256 em modo contador, pesos inteiros.</li>
+            <li><strong>UUID v4</strong> derivado de SHA-256; prefixos: 5 M contém exatamente os eventos de 1 M.</li>
+            <li><strong><span data-f="bulk.days"></span> dias UTC</strong>, <span data-f="bulk.devices"></span> dispositivos, <span data-f="bulk.ips" data-fmt="int"></span> IPs, <span data-f="bulk.campaigns"></span> campanhas de ataque (força bruta, varredura, credential stuffing, exfiltração, beaconing C2).</li>
+            <li><strong>Carga pela API real</strong>, com checkpoint e manifesto de hashes; nenhum atalho no banco.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="chart" data-chart="milestones"></div>
+          <div class="cols c3 fragment" data-fragment-index="3" style="margin-top:6px">
+            <div><div class="figure-num sm" data-f="bulk.events" data-fmt="int"></div><p class="figure-cap">eventos em cada banco: 5 M + <span data-f="bulk.sample"></span> da amostra</p></div>
+            <div><div class="figure-num sm">22/22</div><p class="figure-cap">verificações de integridade, Windows e Arch</p></div>
+            <div><div class="figure-num sm" data-f="bulk.cells" data-fmt="int"></div><p class="figure-cap">células do rollup iguais à agregação do PostgreSQL</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="source">data/bulk/cyberguard-bulk-v1.manifest-5000000.json · data/bulk/reports/validate-*, rollup-check-*, load-*-20000000-* · docs/bulk-load.md</div>
+    <aside class="notes">
+      <p><strong>⏱ 5:50–6:50 · Pedro.</strong> O ponto não é o tamanho, é poder reproduzir. Qualquer volume até o limite do gerador é refeito byte a byte a partir da seed: o GitHub guarda só o manifesto com hashes por bloco de mil eventos.</p>
+      <p>[CLIQUE 1] Marcos validados: 1, 2, 3, 4 e 5 milhões nos dois bancos, cada um com 22 de 22 verificações. A validação exporta tudo dos dois bancos e compara conteúdo, chaves de cada projeção, duplicação e estados. 5 M também foi validado no Arch.</p>
+      <p>[CLIQUE 2] A tentativa de 20 milhões no Arch: o PostgreSQL parou num checkpoint de 17.409.000; o Cassandra registrou 20.000.000. Não houve validação conjunta nem benchmark. <strong>20 M não é um volume comparativo.</strong></p>
+      <p>[CLIQUE 3] O que vale: 5.000.024 eventos em cada banco (os 24 são a amostra de testes), 22/22 e 10.101 células do contador iguais, célula a célula, à agregação independente do PostgreSQL.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Realismo controlado</p>
+      <h2 class="mid">Ruído de fundo, picos e campanhas, sem dados pessoais.</h2>
+      <div class="cols c-7-5" style="margin-top:36px">
+        <div>
+          <p class="small muted" style="margin-bottom:12px">Eventos por cenário · massa de 5 M · série única</p>
+          <div class="chart" data-chart="scenarios"></div>
+        </div>
+        <div>
+          <div class="note">Perfil horário e de dia útil, popularidade Zipf (inteira) de dispositivos, IPs e contas. Por dia: de <span data-f="bulk.perDayMin" data-fmt="int"></span> a <span data-f="bulk.perDayMax" data-fmt="int"></span> eventos.</div>
+          <div class="note">IPv4 <span data-f="bulk.ipv4" data-fmt="int"></span> · IPv6 <span data-f="bulk.ipv6" data-fmt="int"></span>, só faixas privadas e de documentação (RFC 1918, 4193, 5737, 3849).</div>
+          <div class="note">As campanhas (âmbar) geram os picos que o painel mostra, como a varredura de 27/10 às 09h.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">data/bulk/cyberguard-bulk-v1.manifest-5000000.json (profiles.5000000) · scripts/generation/bulk_events.py</div>
+    <aside class="notes"><p><strong>Opcional.</strong> A massa é sintética por decisão: não há dados pessoais nem credenciais. O realismo é controlado e documentado no manifesto, que também calcula a distribuição exata das partições antes da carga.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Partições medidas em 5 M</p>
+      <h2 class="mid">Particionar por dia não garante partições pequenas, então medimos.</h2>
+      <table class="data" style="margin-top:40px">
+        <thead><tr><th>Projeção</th><th class="n">Partições</th><th class="n">Maior partição (linhas)</th><th>Leitura</th></tr></thead>
+        <tbody>
+          <tr><td><code>events_by_device_day</code></td><td class="n" data-f="bulk.partsDev" data-fmt="int"></td><td class="n" data-f="bulk.maxPart" data-fmt="int"></td><td>sensor muito ativo num dia de campanha</td></tr>
+          <tr><td><code>events_by_ip_day</code></td><td class="n" data-f="bulk.partsIp" data-fmt="int"></td><td class="n" data-f="bulk.maxPartIp" data-fmt="int"></td><td>IPv6 atacante de campanha</td></tr>
+          <tr><td><code>alerts_by_severity_day</code></td><td class="n" data-f="bulk.partsAl" data-fmt="int"></td><td class="n" data-f="bulk.maxPartAl" data-fmt="int"></td><td>baixa cardinalidade: risco de hotspot</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:34px">Limiar de revisão do projeto: ~100 mil chaves ou 50 MiB por partição (decisão de projeto, não medição). Todas ficaram abaixo; por isso <strong>não</strong> criamos buckets horários nem shards sem evidência.</div>
+    </div>
+    <div class="source">data/bulk/reports/validate-5000000-20261124T091629Z.json (partitions_measured) · docs/data-model.md (hot partitions)</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Resposta pronta para "e as hot partitions?". A maior partição tem cerca de 59 mil linhas, abaixo do limiar de revisão. Num cenário mais concentrado, a saída seria bucket horário ou shard derivado do UUID, com fan-out limitado.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  09 · ENCONTRAR × RESPONDER (Q1)
+========================================================== -->
+<section id="q1">
+  <section>
+    <div class="frame">
+      <p class="kicker">A mesma consulta em cada banco <span class="sep">·</span> Q1 dispositivo, página de 100</p>
+      <h2 class="mid">Encontrar rapidamente não significa responder rapidamente.</h2>
+      <svg class="dia" viewBox="0 0 1680 600" width="1680" height="600" style="margin-top:22px" aria-label="Percurso da consulta Q1 em cada banco">
+        <text x="0" y="30" class="t-label" style="font-size:19px">POSTGRESQL</text>
+        <g class="fragment" data-fragment-index="1">
+          <rect x="0" y="50" width="380" height="150" class="box pg"/>
+          <text x="22" y="92" class="t-strong" style="font-size:27px">Planejador</text>
+          <text x="22" y="128" class="t-mono">igualdade + intervalo +</text>
+          <text x="22" y="156" class="t-mono">ORDER BY = ordem do índice</text>
+          <path d="M380 125H432" class="wire pg thick"/><path d="M420 117L434 125L420 133" class="wire pg thick"/>
+        </g>
+        <g class="fragment" data-fragment-index="2">
+          <rect x="440" y="50" width="400" height="150" class="box pg"/>
+          <text x="462" y="92" class="t-strong" style="font-size:27px">B-tree composto</text>
+          <text x="462" y="128" class="t-mono">desce até ids-sensor-06;</text>
+          <text x="462" y="156" class="t-mono">percorre DESC até LIMIT 101</text>
+          <path d="M840 125H892" class="wire pg thick"/><path d="M880 117L894 125L880 133" class="wire pg thick"/>
+        </g>
+        <g class="fragment" data-fragment-index="3">
+          <rect x="900" y="50" width="380" height="150" class="box pg"/>
+          <text x="922" y="92" class="t-strong" style="font-size:27px">Linhas completas</text>
+          <text x="922" y="128" class="t-mono">conteúdo vem junto,</text>
+          <text x="922" y="156" class="t-mono">já ordenado</text>
+          <text x="922" y="184" class="t-mono-ink">1 consulta</text>
+          <text x="1470" y="112" class="t-mono">no banco</text>
+          <text x="1470" y="160" class="t-strong" style="font-size:44px;font-family:var(--font-mono);fill:var(--pg)"><tspan data-f="q1w5.pgdb" data-fmt="f2"></tspan> ms</text>
+        </g>
+        <text x="0" y="278" class="t-label" style="font-size:19px">CASSANDRA</text>
+        <g class="fragment" data-fragment-index="4">
+          <rect x="0" y="298" width="330" height="190" class="box cs"/>
+          <text x="20" y="340" class="t-strong" style="font-size:27px">Partições</text>
+          <text x="20" y="376" class="t-mono">(device_id, dia):</text>
+          <text x="20" y="404" class="t-mono">até 7, do mais recente</text>
+          <text x="20" y="432" class="t-mono-ink">localizar: barato</text>
+          <path d="M330 393H382" class="wire cs thick"/><path d="M370 385L384 393L370 401" class="wire cs thick"/>
+        </g>
+        <g class="fragment" data-fragment-index="5">
+          <rect x="390" y="298" width="330" height="190" class="box cs"/>
+          <text x="410" y="340" class="t-strong" style="font-size:27px">Projeção</text>
+          <text x="410" y="376" class="t-mono">só (occurred_at,</text>
+          <text x="410" y="404" class="t-mono">event_id) ordenados</text>
+          <text x="410" y="432" class="t-mono-ink">candidatos sem conteúdo</text>
+          <path d="M720 393H772" class="wire cs thick"/><path d="M760 385L774 393L760 401" class="wire cs thick"/>
+        </g>
+        <g class="fragment" data-fragment-index="6">
+          <rect x="780" y="298" width="380" height="190" class="box cs"/>
+          <text x="800" y="340" class="t-strong" style="font-size:27px">events_by_id × até 101</text>
+          <text x="800" y="376" class="t-mono">uma leitura canônica por</text>
+          <text x="800" y="404" class="t-mono">candidato, 32 em paralelo</text>
+          <text x="800" y="432" class="t-mono-ink">responder: caro</text>
+          <g class="fill-cs" opacity="0.8">
+            <rect x="800" y="452" width="10" height="16"/><rect x="816" y="452" width="10" height="16"/><rect x="832" y="452" width="10" height="16"/><rect x="848" y="452" width="10" height="16"/><rect x="864" y="452" width="10" height="16"/><rect x="880" y="452" width="10" height="16"/><rect x="896" y="452" width="10" height="16"/><rect x="912" y="452" width="10" height="16"/><rect x="928" y="452" width="10" height="16"/><rect x="944" y="452" width="10" height="16"/><rect x="960" y="452" width="10" height="16"/><rect x="976" y="452" width="10" height="16"/><rect x="992" y="452" width="10" height="16"/><rect x="1008" y="452" width="10" height="16"/><rect x="1024" y="452" width="10" height="16"/><rect x="1040" y="452" width="10" height="16"/><rect x="1056" y="452" width="10" height="16"/><rect x="1072" y="452" width="10" height="16"/><rect x="1088" y="452" width="10" height="16"/><rect x="1104" y="452" width="10" height="16"/><rect x="1120" y="452" width="10" height="16"/>
+          </g>
+          <path d="M1160 393H1212" class="wire cs thick"/><path d="M1200 385L1214 393L1200 401" class="wire cs thick"/>
+        </g>
+        <g class="fragment" data-fragment-index="7">
+          <rect x="1220" y="298" width="220" height="190" class="box cs"/>
+          <text x="1240" y="340" class="t-strong" style="font-size:27px">Filtra</text>
+          <text x="1240" y="376" class="t-mono">só active;</text>
+          <text x="1240" y="404" class="t-mono">monta a</text>
+          <text x="1240" y="432" class="t-mono">página</text>
+          <text x="1470" y="368" class="t-mono">no banco</text>
+          <text x="1470" y="416" class="t-strong" style="font-size:44px;font-family:var(--font-mono);fill:var(--cs)"><tspan data-f="q1w5.csdb" data-fmt="f2"></tspan> ms</text>
+        </g>
+        <g class="fragment" data-fragment-index="8">
+          <text x="0" y="560" class="t-strong" style="font-size:28px;fill:var(--ink)">Mediana HTTP: PostgreSQL <tspan data-f="q1w5.pg" data-fmt="f2"></tspan> ms × Cassandra <tspan data-f="q1w5.cs" data-fmt="f2"></tspan> ms <tspan fill="var(--signal)">· PostgreSQL <tspan data-f="q1w5.ratio" data-fmt="x2"></tspan></tspan></text>
+        </g>
+      </svg>
+    </div>
+    <div class="source">Campanha Windows, 5 M, operação q1_device_hot_page (30 medições, Server-Timing e HTTP) · docs/query-patterns.md · backend/src/storage/cassandra.rs</div>
+    <aside class="notes">
+      <p><strong>⏱ 6:50–7:50 · Paulo.</strong> Este é o slide que explica E1 a E3. Mesma pergunta: os 100 eventos mais recentes do ids-sensor-06 numa semana com <span>67.624</span> eventos desse sensor.</p>
+      <p>[CLIQUE 1–3] PostgreSQL: o planejador vê que igualdade, intervalo e ordem casam com o índice composto; desce a árvore, percorre em ordem e para no LIMIT. O conteúdo vem junto: uma consulta. [PAUSA]</p>
+      <p>[CLIQUE 4] Cassandra: localizar a partição é barato, é um hash. [CLIQUE 5] Mas a projeção só tem chaves. [CLIQUE 6] Para montar a resposta, a API lê o registro canônico de cada candidato, até 101, com 32 em paralelo. [CLIQUE 7] Filtra o que está ativo e monta a página.</p>
+      <p>[CLIQUE 8] Resultado: PostgreSQL cerca de 2,3 vezes mais rápido. Frase-chave: "Localizar a partição não é o mesmo que ter a resposta." Esse é o custo consciente da decisão de não copiar o conteúdo nas projeções.</p>
+      <p>Transição: "Até aqui o relacional ganhou. Agora, a pergunta do painel."</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Otimização do N+1 <span class="tag hist" style="margin-left:12px">histórico 15/11 · 1 M</span></p>
+      <h2 class="mid">Ler em paralelo reduziu o custo, mas não mudou o vencedor.</h2>
+      <div class="legend" style="margin-top:26px">
+        <span class="key"><span class="sw cs-hollow"></span>Cassandra sequencial (antes)</span>
+        <span class="key"><span class="sw cs"></span>Cassandra com concorrência 32 (depois)</span>
+        <span class="key"><span class="sw pg"></span>PostgreSQL (referência)</span>
+      </div>
+      <div class="chart" data-chart="n1Chart" style="margin-top:18px"></div>
+    </div>
+    <div class="source">benchmarks/results/20261115T052908Z-n1 (CASSANDRA_READ_CONCURRENCY=1) × 20261115T053008Z-main (32) · mediana HTTP, 30 medições</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Na primeira versão, as leituras canônicas eram sequenciais: o clássico N+1. Com <code>futures::stream::buffered</code> e concorrência 32, as páginas caíram de 26–43 ms para 7–11 ms, preservando ordem, filtro, limite de varredura e cursor, com resultados idênticos. O PostgreSQL continuou na frente. Próximo passo possível, não implementado: desnormalizar o conteúdo nas projeções, ao custo de amplificar o UPDATE.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  10 · PRÉ-AGREGAÇÃO
+========================================================== -->
+<section id="pre-agregacao">
+  <section>
+    <div class="frame">
+      <p class="kicker">A pergunta do painel <span class="sep">·</span> 7 dias, massa de 5 M</p>
+      <h2 class="mid">E se parte da resposta já estivesse calculada?</h2>
+      <div class="chart" data-chart="panelFields" style="margin-top:34px"></div>
+      <div class="cols c2 fragment" data-fragment-index="3" style="margin-top:4px">
+        <div class="note pg"><strong>PostgreSQL agrega na leitura:</strong> visita uma entrada do índice de cobertura por evento e agrupa por hora, categoria e severidade. Tempo no banco: <strong class="mono"><span data-f="e4w.5.pgdb" data-fmt="f1"></span> ms</strong>.</div>
+        <div class="note cs"><strong>Cassandra lê a resposta pronta:</strong> no máximo 7 partições pequenas de contadores, lidas em paralelo, qualquer que seja o volume. Tempo no banco: <strong class="mono"><span data-f="e4w.5.csdb" data-fmt="f2"></span> ms</strong>.</div>
+      </div>
+    </div>
+    <div class="source">Campanha Windows, 5 M, overview_7d (Server-Timing, mediana de 30) · events_time_cover_idx × event_counts_by_day · ↓ SQL e CQL</div>
+    <aside class="notes">
+      <p><strong>⏱ 7:50–8:40 · Paulo.</strong> Este é o coração do trabalho. [CLIQUE 1] À esquerda, o que o PostgreSQL precisa percorrer: cada quadradinho são cerca de 510 entradas de índice. Mais de 1,2 milhão de entradas para uma semana. Mesmo lendo só o índice de cobertura, sem tocar a tabela, o trabalho cresce com o número de eventos.</p>
+      <p>[CLIQUE 2] À direita, o Cassandra: sete partições, uma por dia, cada uma com no máximo 24 horas vezes 15 combinações de categoria e severidade. No máximo 2.520 contadores. E esse número não muda se a base dobrar.</p>
+      <p>[CLIQUE 3] No banco: centenas de milissegundos contra poucos milissegundos. [PAUSA] E aqui vem a ressalva que precisa ser dita: os dois não fazem o mesmo trabalho. O que estamos medindo é o benefício de pré-agregar na escrita, não um motor mais rápido.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> SQL e CQL do painel</p>
+      <h2 class="mid">Agregar na leitura × manter o contador na escrita.</h2>
+      <div class="cols c2" style="margin-top:32px">
+        <div>
+          <p class="code-label"><span class="db pg">PostgreSQL · leitura</span></p>
+<pre class="pg"><code class="language-sql" data-trim>
+SELECT date_bin('1 hour', occurred_at,
+         TIMESTAMPTZ '2000-01-01 00:00:00+00') AS hour,
+       category, severity, count(*) AS n
+FROM events
+WHERE occurred_at >= $1 AND occurred_at &lt; $2
+  [AND category = $3] [AND severity = $4]
+GROUP BY 1, 2, 3;
+-- index-only scan em events_time_cover_idx
+-- date_bin foi a expressão mais rápida entre 3 testadas
+</code></pre>
+        </div>
+        <div>
+          <p class="code-label"><span class="db cs">Cassandra · leitura e manutenção</span></p>
+<pre class="cs"><code class="language-sql" data-trim>
+-- até 7 leituras concorrentes (uma por data UTC)
+SELECT hour, category, severity, events
+FROM cyberguard.event_counts_by_day
+WHERE event_date = ? AND hour >= ? AND hour &lt; ?;
+
+-- só a requisição que venceu a LWT altera o contador
+UPDATE cyberguard.event_counts_by_day
+   SET events = events + 1        -- pending → active
+ WHERE event_date = ? AND hour = ?
+   AND category = ? AND severity = ?;
+</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/query-patterns.md (Painel agregado) · docs/benchmark-methodology.md (date_bin 122 ms × date_trunc 147–226 ms, 7 dias, 1 M)</div>
+    <aside class="notes"><p><strong>Opcional.</strong> O PostgreSQL recebeu o melhor SQL que encontramos: testamos três expressões de agrupamento com EXPLAIN ANALYZE e usamos date_bin, a mais rápida. Categoria e severidade são filtradas na aplicação no Cassandra, porque a partição tem no máximo 360 células. O decremento (−1) acontece na transição deleting → deleted.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  11 · METODOLOGIA
+========================================================== -->
+<section id="metodologia">
+  <section>
+    <div class="frame">
+      <p class="kicker">Metodologia</p>
+      <h2 class="mid">Medir também é uma decisão de projeto.</h2>
+      <div class="cols c-7-5" style="margin-top:36px">
+        <div>
+          <p class="seq-label">Por operação e por banco</p>
+          <div class="seq">
+            <div class="st ghost fragment" data-fragment-index="1"><span class="k">descartadas</span><span class="h">30 passadas</span><span class="d">pré-aquecimento da JVM e dos caches</span></div>
+            <div class="st ghost fragment" data-fragment-index="1"><span class="k">descartados</span><span class="h">5 aquecimentos</span><span class="d">1ª observação registrada à parte</span></div>
+            <div class="st signal fragment" data-fragment-index="2"><span class="k">medidas</span><span class="h">30 medições</span><span class="d">pares intercalados, ordem alternada PG→CS, CS→PG</span></div>
+            <div class="st ok fragment" data-fragment-index="3"><span class="k">validade</span><span class="h">mesmo hash</span><span class="d">JSON canônico idêntico em todos os pares</span></div>
+          </div>
+          <div class="note fragment" data-fragment-index="4" style="margin-top:40px">Antes de cada volume: validação integral, conferência do rollup, <code>VACUUM (ANALYZE)</code> no PostgreSQL e 0 compactações pendentes no Cassandra. A configuração dos bancos não muda entre volumes.</div>
+        </div>
+        <div class="fragment" data-fragment-index="5">
+          <div class="nest"><span class="nl"><b>http_ms</b> · cliente Python, perf_counter, keep-alive</span>
+            <span class="small">HTTP + validação + serialização JSON na API</span>
+            <div class="nest signal"><span class="nl"><b>db_ms</b> · Server-Timing, relógio monotônico</span>
+              <span class="small">driver + rede até o contêiner + banco + decodificação</span>
+            </div>
+          </div>
+          <p class="small" style="margin-top:22px">Duas réguas: <strong>http_ms</strong> é o que o analista sente; <strong>db_ms</strong> isola o armazenamento. O controle E5 usa uma terceira: <code>psql \timing</code>.</p>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/benchmark-methodology.md (Protocolo; Campanha de escala: Desenho) · benchmarks/run_benchmarks.py · benchmarks/run_scale_point.py</div>
+    <aside class="notes">
+      <p><strong>⏱ 8:40–9:40 · Pedro.</strong> [CLIQUE 1] O Cassandra roda na JVM e leva centenas de operações para estabilizar. Medir o volume pequeno frio e o grande quente favoreceria o Cassandra artificialmente; por isso todas as execuções oficiais fazem 30 passadas descartadas antes dos 5 aquecimentos. [CLIQUE 2] São 30 medições por operação e banco, três vezes o mínimo exigido, em pares alternados: se a máquina esquentar ou o autovacuum rodar, os dois lados sofrem igual.</p>
+      <p>[CLIQUE 3] Validade: uma operação só conta se os dois bancos devolverem o mesmo hash do JSON canônico em todos os pares. Isso aconteceu em todas as operações.</p>
+      <p>[CLIQUE 4] Controles antes de cada volume. [CLIQUE 5] As duas réguas: o tempo HTTP é a experiência; o Server-Timing isola o banco. Pergunta provável: "e o cache?" Todas as medições são com cache quente; não fizemos cache frio porque esvaziar o cache do SO da VM exigiria um procedimento destrutivo. Os acertos de cache estão registrados por execução.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Por que cada métrica</p>
+      <h2 class="mid">Cada número responde a uma pergunta diferente.</h2>
+      <table class="data" style="margin-top:30px">
+        <thead><tr><th>Métrica</th><th>O que mede</th><th>Por que foi escolhida</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Mediana</strong></td><td>valor central das 30 medições</td><td>resiste a picos isolados (GC da JVM, autovacuum) que distorcem a média</td></tr>
+          <tr><td><strong>p25–p75</strong></td><td>intervalo interquartil</td><td>mostra a dispersão; diferença robusta quando os intervalos não se sobrepõem</td></tr>
+          <tr><td><strong>p95</strong></td><td>cauda da distribuição</td><td>o pior caso usual que um analista ainda percebe</td></tr>
+          <tr><td><strong>HTTP × banco</strong></td><td>experiência × armazenamento</td><td>separa custo de API e serialização do custo do banco</td></tr>
+          <tr><td><strong>Speedup</strong></td><td>razão das medianas (lento ÷ rápido)</td><td>adimensional: comparável entre volumes; valores absolutos variam 10–35% entre execuções</td></tr>
+          <tr><td><strong>Variação %</strong></td><td>mediana em 5 M ÷ em 1 M</td><td>isola o efeito da massa; até ±40% é ruído entre execuções e não é atribuído ao volume</td></tr>
+          <tr><td><strong>Throughput</strong></td><td>ops/s com 8 clientes (E6)</td><td>capacidade sob concorrência, além da latência individual</td></tr>
+          <tr><td><strong>Pares vencidos</strong></td><td>quantos dos 30 pares</td><td>robustez contra deriva durante a execução</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="source">docs/benchmark-methodology.md (Protocolo; Estabilidade entre execuções)</div>
+    <aside class="notes"><p><strong>Opcional, mas provável.</strong> Se o professor perguntar "por que mediana?": porque 30 amostras de latência têm cauda longa, e um pico de GC deslocaria a média. O IQR é o critério de robustez que usamos: se as caixas não se sobrepõem, a diferença não é ruído. O ±40% vem da réplica de 2 M, rodada três minutos depois com o mesmo protocolo.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Distribuição real das 30 medições</p>
+      <h2 class="mid">Painel de 7 dias em 5 M: as caixas nem se aproximam.</h2>
+      <p class="small muted" style="margin-top:20px">Campanha Windows · <span data-f="env.winRun"></span></p>
+      <div class="chart" data-chart="strip" data-opts='{"key":"windows_5m_overview_7d","title":"Windows 5 M, painel 7 dias","d0":2,"d1":800}' style="margin-top:6px"></div>
+      <p class="small muted" style="margin-top:20px">Campanha Arch · <span data-f="env.archRun"></span> · eixo próprio, ambiente diferente</p>
+      <div class="chart" data-chart="strip" data-opts='{"key":"arch_5m_overview_7d","title":"Arch 5 M, painel 7 dias","d0":1,"d1":800}' style="margin-top:6px"></div>
+    </div>
+    <div class="source">raw.csv das execuções citadas (phase=measure) · caixa = p25–p75 · traço = mediana · cada ponto = 1 requisição</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Mostra por que a mediana e o IQR bastam aqui: as distribuições estão separadas por duas ordens de grandeza. Note a dispersão maior no PostgreSQL, que agrega mais de um milhão de entradas por requisição. As campanhas estão em painéis separados, porque são ambientes diferentes.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Condições e status das afirmações</p>
+      <h2 class="mid">Dois ambientes, nunca misturados. Três tipos de afirmação.</h2>
+      <div class="cols c2" style="margin-top:34px">
+        <table class="data compact">
+          <thead><tr><th></th><th>Windows (23–24/11)</th><th>Arch (01/12)</th></tr></thead>
+          <tbody>
+            <tr><td>Host</td><td>Core Ultra 7 155H, 22 CPUs lógicas</td><td>Arch Linux, kernel 7.3.6</td></tr>
+            <tr><td>Docker</td><td>Desktop/WSL 2 · VM <span data-f="env.winDocker.vm_cpus"></span> vCPU · <span data-f="env.winDocker.vm_memory_gib" data-fmt="gib"></span></td><td>Engine <span data-f="env.archDocker.server_version"></span> · <span data-f="env.archDocker.vm_cpus"></span> vCPU · <span data-f="env.archDocker.vm_memory_gib" data-fmt="gib"></span></td></tr>
+            <tr><td>Energia</td><td>bateria (registrado por execução)</td><td>não registrada no ambiente</td></tr>
+            <tr><td>Limites</td><td colspan="2">Cassandra 5 GiB (heap 2 GiB) · PostgreSQL 2 GiB · mesmas imagens</td></tr>
+            <tr><td>Cache (leitura)</td><td>PG <span data-f="env.winCache.pg_hit_ratio" data-fmt="ratioPct"></span> · CS key cache <span data-f="env.winCache.cs_key_cache_hit_ratio" data-fmt="ratioPct"></span></td><td>PG <span data-f="env.archCache.pg_hit_ratio" data-fmt="ratioPct"></span> · CS key cache <span data-f="env.archCache.cs_key_cache_hit_ratio" data-fmt="ratioPct"></span></td></tr>
+          </tbody>
+        </table>
+        <div>
+          <div class="note"><span class="tag obs">observado</span> &nbsp;medido nos arquivos brutos: medianas, razões, totais iguais.</div>
+          <div class="note"><span class="tag inf">inferência</span> &nbsp;explicação técnica compatível com a medição: pré-agregação, leitura canônica por resultado.</div>
+          <div class="note"><span class="tag hip">hipótese</span> &nbsp;não medido: contenção de tabela-resumo por gatilho no PostgreSQL, comportamento em cluster.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">environment.json de 20261124T095108Z-main e 20261201T213602Z-main · docker-compose.yml · docs/benchmark-methodology.md (Limitações)</div>
+    <aside class="notes"><p><strong>Opcional.</strong> A campanha Windows rodou com o notebook na bateria: isso afeta valores absolutos, por isso comparamos sempre os bancos dentro do mesmo ambiente. Os limites de memória são assimétricos (5 GiB × 2 GiB): é uma ameaça à validade que declaramos, não um ajuste a favor de ninguém. As execuções excluídas (Docker degradado após suspensão) estão listadas em excluded.json com o motivo.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  12 · RESULTADOS E1–E3
+========================================================== -->
+<section id="resultados-leitura">
+  <div class="frame">
+    <p class="kicker">Resultados <span class="sep">·</span> E1–E3 <span class="sep">·</span> campanha Windows, 5 M</p>
+    <h2 class="mid">Na busca por chave e nas páginas, o PostgreSQL venceu todas.</h2>
+    <div class="cols c-8-4" style="margin-top:24px">
+      <div>
+        <div class="legend">
+          <span class="key"><span class="sw pg"></span>PostgreSQL</span>
+          <span class="key"><span class="sw cs"></span>Cassandra</span>
+          <span class="key"><span class="sw iqr"></span>traço fino = p25–p75</span>
+          <span class="scale-note">escala logarítmica</span>
+        </div>
+        <div class="chart" data-chart="readsDumbbell" data-opts='{"campaign":"windows","n":5000000}' style="margin-top:14px"></div>
+      </div>
+      <div>
+        <div class="figure-num md pg-ink"><span data-f="readsW5.wins"></span>/6</div>
+        <p class="figure-cap">operações vencidas pelo PostgreSQL, de <span data-f="readsW5.min" data-fmt="x2"></span> a <span data-f="readsW5.max" data-fmt="x2"></span></p>
+        <div class="note pg" style="margin-top:30px"><span class="tag inf">inferência</span><br>B-tree entrega a página completa em uma consulta; o Cassandra faz uma leitura canônica por resultado. Num nó, a distribuição não entra em jogo.</div>
+        <div class="note fragment" style="margin-top:24px"><strong>Arch, 5 M (separado):</strong> mesmo vencedor em <span data-f="readsA.wins"></span>/6, de <span data-f="readsA.min" data-fmt="x2"></span> a <span data-f="readsA.max" data-fmt="x2"></span>. H1 sustentada.</div>
+      </div>
+    </div>
+  </div>
+  <div class="source">20261124T095108Z-main · mediana HTTP de 30 · * READ por UUID: intervalos interquartis se sobrepõem (diferença não robusta) · resposta idêntica em todas</div>
+  <aside class="notes">
+    <p><strong>⏱ 9:40–10:20 · Pedro.</strong> Comece pelo caso favorável ao relacional: é a nossa forma de mostrar que não escondemos resultado. Seis operações: READ por UUID, Q1 com página e com dez páginas, Q1 de dispositivo pouco ativo, Q2 e Q3.</p>
+    <p>O PostgreSQL venceu todas, de 1,3 a 2,6 vezes. No READ por UUID, a diferença existe na mediana mas os intervalos interquartis se sobrepõem: marcamos com asterisco e não chamamos de robusta.</p>
+    <p>[CLIQUE] No Arch, ambiente diferente, o vencedor foi o mesmo nas seis. H1 se sustentou. Transição: "E agora o painel, onde a hipótese era o contrário."</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+  13 · RESULTADO E4 (escala)
+========================================================== -->
+<section id="resultado-painel">
+  <section>
+    <div class="frame">
+      <p class="kicker">Resultados <span class="sep">·</span> E4 painel 7 dias <span class="sep">·</span> campanha Windows, 1 → 2 → 5 M</p>
+      <h2 class="mid">A vantagem do painel cresce com a massa, porque só um lado agrega.</h2>
+      <div class="cols c-7-5" style="margin-top:22px">
+        <div>
+          <div class="legend">
+            <span class="key"><span class="sw pg"></span>PostgreSQL · agregação na leitura</span>
+            <span class="key"><span class="sw cs"></span>Cassandra · rollup</span>
+          </div>
+          <div class="chart" data-chart="e4Scale" style="margin-top:10px"></div>
+        </div>
+        <div style="padding-top:30px">
+          <table class="data compact fragment" data-fragment-index="3">
+            <thead><tr><th>Tempo no banco</th><th class="n">1 M</th><th class="n">2 M</th><th class="n">5 M</th></tr></thead>
+            <tbody>
+              <tr><td><span class="db pg">PG</span></td><td class="n" data-f="e4w.1.pgdb" data-fmt="f1"></td><td class="n" data-f="e4w.2.pgdb" data-fmt="f1"></td><td class="n" data-f="e4w.5.pgdb" data-fmt="f1"></td></tr>
+              <tr><td><span class="db cs">CS</span></td><td class="n" data-f="e4w.1.csdb" data-fmt="f2"></td><td class="n" data-f="e4w.2.csdb" data-fmt="f2"></td><td class="n" data-f="e4w.5.csdb" data-fmt="f2"></td></tr>
+            </tbody>
+          </table>
+          <div class="note cs fragment" data-fragment-index="4" style="margin-top:30px"><span class="tag obs">observado</span><br>Painel semanal em 5 M: <strong><span data-f="e4w.5.pg" data-fmt="f3"></span> ms</strong> × <strong><span data-f="e4w.5.cs" data-fmt="f3"></span> ms</strong>. Réplica em 5 M: <span data-f="e4w.5.rep.0" data-fmt="x2"></span>.</div>
+          <div class="note alert fragment" data-fragment-index="4" style="margin-top:22px">Mede a <strong>pré-agregação na escrita</strong> num nó. Não vale para todas as consultas nem prova escalabilidade distribuída.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">20261123T193439Z-main (1 M) · 20261123T201831Z-main (2 M) · 20261124T095108Z-main (5 M) · réplica 20261124T095430Z-main · mediana HTTP de 30, mesmo protocolo e configuração</div>
+    <aside class="notes">
+      <p><strong>⏱ 10:20–11:20 · Pedro.</strong> Construa o gráfico com a fala. Eixo horizontal: tamanho da base. Abaixo de cada marco, quantos eventos caem na semana do painel.</p>
+      <p>[CLIQUE 1] O Cassandra: praticamente plano. Lê os mesmos no máximo 2.520 contadores em 1, 2 ou 5 milhões. [CLIQUE 2] O PostgreSQL: cresce junto com a massa, porque agrega cada evento da janela. [CLIQUE 3] As razões: 14,8 vezes em 1 M, 21,9 em 2 M. A tabela mostra o tempo dentro do banco: 88 para 450 ms no PostgreSQL; 3 para 4 ms no Cassandra.</p>
+      <p>[CLIQUE 4] [PAUSA] Em 5 milhões, 53,83 vezes. Uma réplica no mesmo volume deu 52,05. E logo em seguida a ressalva, dita com a mesma ênfase: isso mede a pré-agregação num nó; não é uma afirmação sobre todas as consultas nem sobre cluster.</p>
+      <p>Se perguntarem "por que o Cassandra subiu de 6 para 8 ms?": está dentro do ruído entre execuções (até ±40%); no banco, 3,1 para 4,4 ms. Ver ↓ para o Arch e para a variação de todas as operações.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Resultados <span class="sep">·</span> E4 <span class="sep">·</span> campanha Arch Linux, 5 M</p>
+      <h2 class="mid">Outro ambiente, mesmo sentido: <span class="cs-ink" data-f="e4a.ratio" data-fmt="x2"></span> no painel semanal.</h2>
+      <div class="cols c3" style="margin-top:50px">
+        <div class="col-rule cs"><div class="figure-num md" data-f="e4a.ratio" data-fmt="x2"></div><p class="figure-cap">painel 7 dias: <span data-f="e4a.pg" data-fmt="f3"></span> ms (PG) × <span data-f="e4a.cs" data-fmt="f3"></span> ms (CS)</p></div>
+        <div class="col-rule cs"><div class="figure-num md" data-f="e4a1d" data-fmt="x2"></div><p class="figure-cap">painel 1 dia</p></div>
+        <div class="col-rule cs"><div class="figure-num md" data-f="e4aAl" data-fmt="x2"></div><p class="figure-cap">painel 7 dias, só alertas</p></div>
+      </div>
+      <div class="cols c2" style="margin-top:56px">
+        <div class="note">Mesma massa validada (22/22) e mesmo protocolo; hardware, sistema e Docker diferentes. Na Windows, os mesmos painéis deram <span data-f="e4w.5.ratio" data-fmt="x2"></span>, <span data-f="e4w1d" data-fmt="x2"></span> e <span data-f="e4wAl" data-fmt="x2"></span>.</div>
+        <div class="note alert"><strong>Não somamos nem comparamos valores absolutos entre campanhas.</strong> Por que a razão foi maior no Arch não foi isolado: é hipótese, não resultado.</div>
+      </div>
+    </div>
+    <div class="source">20261201T213602Z-main · Arch Linux 7.3.6, Docker 29.10.1, 12 vCPU · mediana HTTP de 30</div>
+    <aside class="notes"><p><strong>⏱ (dentro do slide anterior, 20 s) · Pedro.</strong> O colega Paulo repetiu a campanha de 5 M em Arch Linux. O sentido do resultado se repetiu: 113,54 vezes no painel semanal. Não explicamos a diferença entre 53 e 113: os ambientes diferem em hardware, sistema e camada de virtualização (a Windows usa a VM do Docker Desktop e rodou na bateria). Qualquer causa seria hipótese.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> O que muda com a massa <span class="sep">·</span> Windows</p>
+      <h2 class="mid">De 1 M para 5 M, só a agregação do PostgreSQL sai do ruído.</h2>
+      <div class="legend" style="margin-top:22px">
+        <span class="key"><span class="sw pg"></span>PostgreSQL</span><span class="key"><span class="sw cs"></span>Cassandra</span><span class="key"><span class="sw band"></span>faixa de ruído entre execuções</span><span class="scale-note">escala logarítmica</span>
+      </div>
+      <div class="chart" data-chart="variationChart" style="margin-top:6px"></div>
+    </div>
+    <div class="source">20261123T193439Z-main (1 M) × 20261124T095108Z-main (5 M) · ruído: réplica de 2 M variou de −30% a +40% · docs/benchmark-methodology.md</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Cada ponto é a mediana em 5 M dividida pela mediana em 1 M. Dentro da faixa cinza, não atribuímos a mudança ao volume. As três operações do painel no PostgreSQL saem da faixa, porque o trabalho cresce com os eventos do período. As buscas por chave ficam estáveis nos dois bancos: B-tree e partição localizam a chave sem varrer a massa.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  14 · E5 CONTROLE
+========================================================== -->
+<section id="controle-e5">
+  <div class="frame">
+    <p class="kicker">Controle experimental <span class="sep">·</span> E5 <span class="sep">·</span> campanha Windows, 5 M</p>
+    <h2 class="mid">Desempenho também tem um preço. E se o PostgreSQL também pré-agregasse?</h2>
+    <div class="cols c-7-5" style="margin-top:30px">
+      <div>
+        <div class="chart" data-chart="e5Dots"></div>
+      </div>
+      <div>
+        <div class="note pg fragment" data-fragment-index="2"><span class="tag obs">observado</span><br>Com uma view materializada, o PostgreSQL lê o painel em <strong><span data-f="e5w.5.mv" data-fmt="f2"></span> ms</strong>: mesma ordem de grandeza do rollup.</div>
+        <div class="note alert fragment" data-fragment-index="3" style="margin-top:24px">O preço migra: cada <code>REFRESH</code> recalcula tudo e cresceu com a tabela, <span data-f="e5w.1.refresh" data-fmt="f0"></span> → <span data-f="e5w.2.refresh" data-fmt="f0"></span> → <span data-f="e5w.5.refresh" data-fmt="f0"></span> ms (1, 2, 5 M). Entre refreshes, o painel fica defasado.</div>
+        <div class="note cs fragment" data-fragment-index="4" style="margin-top:24px">No Cassandra, o preço está em cada escrita (+1 contador) e na exatidão de um contador não idempotente.</div>
+      </div>
+    </div>
+  </div>
+  <div class="source">20261124T095108Z-main (pg_control: psql \timing, 30 leituras, 10 REFRESH) · fronteiras diferentes: psql sem driver × Server-Timing na API · benchmarks/sql/pg_rollup_control.sql</div>
+  <aside class="notes">
+    <p><strong>⏱ 11:20–12:00 · Paulo.</strong> Este é o experimento que impede a conclusão errada. Pergunta: o PostgreSQL perde porque é lento, ou porque estamos comparando agregação contra pré-agregação?</p>
+    <p>[CLIQUE 1] Uma view materializada com as mesmas células horárias, fora da aplicação. [CLIQUE 2] Lida, ela responde em pouco mais de 1 ms. Então o PostgreSQL também lê rápido quando pré-agrega. [CLIQUE 3] Mas o REFRESH recalcula tudo e cresceu com a tabela, até 1,7 segundo em 5 M, e entre um refresh e outro o painel mente por omissão. [CLIQUE 4] No Cassandra, o custo é incremental: um contador por escrita. Só que contador não é idempotente, e isso nos leva à auditoria.</p>
+    <p>Cuidado ao comparar números: o E5 é medido com psql, sem driver nem HTTP. Não compare 1,25 com 4,44 como se fossem a mesma régua.</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+  15 · E6 ESCRITAS
+========================================================== -->
+<section id="escritas">
+  <section>
+    <div class="frame">
+      <p class="kicker">Resultados <span class="sep">·</span> E6 escritas, 8 clientes concorrentes <span class="sep">·</span> campanha Windows, 5 M</p>
+      <h2 class="mid">Na escrita, a política de durabilidade pesa mais que o modelo.</h2>
+      <div class="cols c-8-4" style="margin-top:20px">
+        <div>
+          <div class="legend"><span class="key"><span class="sw pg"></span>PostgreSQL</span><span class="key"><span class="sw cs"></span>Cassandra</span></div>
+          <div class="chart" data-chart="e6Writes" data-opts='{"campaign":"windows"}' style="margin-top:6px"></div>
+        </div>
+        <div>
+          <div class="note cs"><span class="tag obs">observado</span><br>Na configuração padrão, o Cassandra escreve mais rápido nas três operações.</div>
+          <div class="note pg fragment" data-fragment-index="1"><span class="tag obs">observado</span><br>Quando os dois confirmam antes do <code>fsync</code>, o PostgreSQL vence as três.</div>
+          <div class="note alert fragment" data-fragment-index="2">Janelas de perda diferentes numa queda: PG ≈ 0,6 s (3 × wal_writer_delay) × CS até 10 s (commitlog periódico). H3 sustentada.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">20261124T095108Z-main (padrão) · 20261124T095354Z-durability (PG synchronous_commit=off) · 10 rodadas × 100 eventos · CREATE→UPDATE→DELETE · janela limpa ao final</div>
+    <aside class="notes">
+      <p><strong>⏱ 12:00–12:40 · Paulo.</strong> Oito clientes concorrentes criam, atualizam e excluem cem eventos novos por rodada. Ao final, o painel daquela janela volta a zero nos dois bancos: prova de que os contadores acompanharam os ciclos de vida.</p>
+      <p>Na configuração padrão o Cassandra é mais rápido. Mas atenção: o PostgreSQL só confirma depois do fsync do WAL, e o Cassandra confirma antes do fsync periódico do commitlog. [CLIQUE 1] Igualando a política de confirmação, o PostgreSQL vence as três. [CLIQUE 2] E mesmo assim as janelas de perda não são iguais. Conclusão: a vantagem padrão vem da durabilidade, não do modelo. O CREATE do Cassandra ainda paga LWT, batch e o contador do painel.</p>
+      <p>Ver ↓ para o Arch, onde o padrão deu resultado misto.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Resultados <span class="sep">·</span> E6 <span class="sep">·</span> campanha Arch Linux, 5 M</p>
+      <h2 class="mid">No Arch, mesmo no padrão, o PostgreSQL venceu CREATE e DELETE.</h2>
+      <div class="cols c-8-4" style="margin-top:20px">
+        <div>
+          <div class="legend"><span class="key"><span class="sw pg"></span>PostgreSQL</span><span class="key"><span class="sw cs"></span>Cassandra</span></div>
+          <div class="chart" data-chart="e6Writes" data-opts='{"campaign":"arch"}' style="margin-top:6px"></div>
+        </div>
+        <div>
+          <div class="note">Escala própria (0–5 ms): latências absolutas bem menores que na Windows, que rodou sobre a VM do Docker Desktop.</div>
+          <div class="note alert">O resultado de escrita depende do ambiente. Por isso H3 fala em durabilidade, não em "o Cassandra escreve mais rápido".</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">20261201T213602Z-main · 20261201T213757Z-durability · mesmo protocolo E6</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Mostre se perguntarem "o Cassandra não é feito para escrita?". No Arch, na configuração padrão, o PostgreSQL venceu CREATE e DELETE e o Cassandra venceu UPDATE; confirmando antes do fsync, o PostgreSQL venceu as três. Lembrete: no Cassandra, o CREATE inclui duas LWT (Paxos), um batch e o contador.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  16 · AUDITORIA E CONSISTÊNCIA
+========================================================== -->
+<section id="auditoria">
+  <section>
+    <div class="frame">
+      <p class="kicker">Auditoria final <span class="sep">·</span> consistência da pré-agregação</p>
+      <h2 class="mid">Uma resposta rápida também precisa estar certa.</h2>
+      <div style="margin-top:34px">
+        <p class="seq-label"><span class="tag hist">versão histórica</span> CREATE no Cassandra, medida em todas as campanhas</p>
+        <div class="seq">
+          <div class="st cs"><span class="k">1 · LWT</span><span class="h">pending</span><span class="d">reserva o UUID</span></div>
+          <div class="st cs"><span class="k">2 · batch</span><span class="h">projeções</span><span class="d">Q1, Q2, Q3</span></div>
+          <div class="st cs"><span class="k">3 · LWT</span><span class="h">active ✓</span><span class="d">o evento já existe e é visível</span></div>
+          <div class="st alert fragment" data-fragment-index="1"><span class="k">queda ou erro aqui</span><span class="h">contador +1 perdido</span><span class="d">contador não é idempotente; só um log <code>rollup_update_failed</code></span></div>
+          <div class="st alert fragment" data-fragment-index="1"><span class="k">efeito</span><span class="h">painel −1, em silêncio</span><span class="d">rápido e errado</span></div>
+        </div>
+        <div class="note alert fragment" data-fragment-index="2" style="margin-top:30px"><span class="tag obs">observado</span> &nbsp;As conferências encontraram o contador abaixo da verdade: <span data-f="bulk.drifts.0.delta_events"></span> eventos em 3 M, <span data-f="bulk.drifts.1.delta_events"></span> em 4 M (Windows) e <span data-f="bulk.drifts.2.delta_events"></span> eventos em <span data-f="bulk.drifts.2.delta_cells"></span> células em 5 M (Arch). Todos corrigidos por <code>reconcile_rollup.py</code> antes de medir.</div>
+        <p class="seq-label fragment" data-fragment-index="3" style="margin-top:34px"><span class="tag final">versão final</span> intenção durável antes do contador</p>
+        <div class="seq fragment" data-fragment-index="3">
+          <div class="st signal"><span class="k">0 · LWT</span><span class="h">intenção</span><span class="d"><code>rollup_pending_by_day</code> (dia, UUID)</span></div>
+          <div class="st cs"><span class="k">LWT</span><span class="h">active</span><span class="d">só a vencedora conta</span></div>
+          <div class="st cs"><span class="k">contador</span><span class="h">+1 sem retry</span><span class="d">retry automático desligado</span></div>
+          <div class="st signal"><span class="k">LWT</span><span class="h">apaga intenção</span><span class="d">só após confirmar o +1</span></div>
+          <div class="st ok"><span class="k">painel</span><span class="h">falha fechada</span><span class="d">intenção pendente no dia → 503 <code>rollup_pending</code></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/consistency.md (Rollup do painel; Proteção do rollup após falhas) · data/bulk/reports/rollup-reconcile-* · database/cassandra/003_rollup_guard.cql · backend/src/storage/cassandra.rs</div>
+    <aside class="notes">
+      <p><strong>⏱ 12:40–13:50 · Paulo.</strong> Não é uma lista de bugs; é a consequência direta da decisão que nos deu o 53×. Linha de cima: o CREATE histórico. O evento é ativado por uma LWT e só depois o contador é incrementado.</p>
+      <p>[CLIQUE 1] Se a API cair ou o incremento falhar exatamente entre esses dois passos, o evento existe, mas o painel fica com um a menos. Contador não é idempotente, então não dá para simplesmente repetir: repetir poderia contar duas vezes. E a versão antiga só registrava um log.</p>
+      <p>[CLIQUE 2] Isso não é teórico: as conferências encontraram o contador abaixo da verdade em 3 M, 4 M e no Arch em 5 M. Tudo foi corrigido pela reconciliação antes de qualquer medição, e por isso os benchmarks valem.</p>
+      <p>[CLIQUE 3] A versão final grava primeiro uma intenção durável por dia e UUID. Só depois ativa, incrementa sem retry automático e apaga a intenção quando o incremento foi confirmado. Se sobrar intenção, o painel daquele dia responde 503 em vez de um número possivelmente errado: troca disponibilidade por exatidão. A reconciliação, com a API ociosa, recalcula as células e remove as intenções verificadas.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Mecanismo da versão final</p>
+      <h2 class="mid">Intenção durável, uma única contagem, painel que se recusa a mentir.</h2>
+      <div class="cols c-7-5" style="margin-top:30px">
+<pre class="cs"><code class="language-sql" data-trim data-line-numbers="1-2|3-4|5-6|7-8|10-11">
+INSERT INTO rollup_pending_by_day (event_date, event_id)
+VALUES (?, ?) IF NOT EXISTS;                        -- intenção durável
+UPDATE events_by_id SET lifecycle = 'active'
+ WHERE event_id = ? IF lifecycle = 'pending';      -- só a vencedora segue
+UPDATE event_counts_by_day SET events = events + ?
+ WHERE event_date = ? AND hour = ? AND …;          -- FallthroughRetryPolicy
+DELETE FROM rollup_pending_by_day
+ WHERE event_date = ? AND event_id = ? IF EXISTS;  -- só se a intenção é desta requisição
+
+-- painel, por dia: contadores + verificação da intenção
+SELECT event_id FROM rollup_pending_by_day WHERE event_date = ? LIMIT 1;
+</code></pre>
+        <div>
+          <div class="note">Coordenação local por dia (64 faixas de <code>RwLock</code>): mutações seguram leitura; o painel com pendência espera as escritas em curso e relê antes de responder 503.</div>
+          <div class="note" style="margin-top:22px">Reenvios preservam a intenção como evidência. A reconciliação (<code>--apply</code>, API ociosa) confere o contador e só então remove as intenções.</div>
+          <div class="note ok" style="margin-top:22px;border-left-color:var(--ok)"><span class="tag obs">observado</span><br><code>test_recovery.py</code>: intenção sintética injetada → painel do dia responde <code>rollup_pending</code>; removida → 200.</div>
+        </div>
+      </div>
+    </div>
+    <div class="source">backend/src/storage/cassandra.rs (mark_rollup, count, overview_day) · scripts/validation/test_recovery.py · scripts/loading/reconcile_rollup.py --strict</div>
+    <aside class="notes"><p><strong>Opcional.</strong> Percorra o código com as setas. Pontos para perguntas: a coordenação em memória vale para uma instância de API, que é o cenário suportado; múltiplas instâncias exigiriam outro desenho. Não é transação distribuída: é detecção durável mais bloqueio do resultado suspeito.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> Metodologia e API endurecidas</p>
+      <h2 class="mid">A auditoria também mudou o que conta como resultado.</h2>
+      <div class="cols c2" style="margin-top:36px">
+        <div class="col-rule signal">
+          <h3>Protocolo experimental</h3>
+          <ul class="clean small" style="margin-top:16px">
+            <li>Antes de cada suíte: canônico Cassandra = PostgreSQL = rollup, nenhuma intenção pendente, compactações zeradas.</li>
+            <li>E5: REFRESH fora da medição e comparação célula a célula da view antes de ler.</li>
+            <li>E6: duração, tentativas e sucessos por rodada; janela limpa ao final.</li>
+            <li>Execução só é publicada com pares completos e conteúdo equivalente (<code>test_protocol.py</code>).</li>
+            <li>SHA-256 do executável, das fontes e dos artefatos, além do commit.</li>
+          </ul>
+        </div>
+        <div class="col-rule">
+          <h3>API sob concorrência</h3>
+          <ul class="clean small" style="margin-top:16px">
+            <li>Erros distinguem espera de pool, prazo SQL/CQL, espera de lock e prazo HTTP.</li>
+            <li>PostgreSQL: pool 16 (era 5 para 8 clientes no primeiro E6), statement 24 s, lock 5 s, HTTP 30 s.</li>
+            <li>PUT concorrente com a mesma revisão: uma vencedora, a outra recebe 409 (testado com requisições simultâneas).</li>
+            <li>128 locks por faixa de UUID evitam intercalar o mesmo ID na instância.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="source">docs/benchmark-methodology.md (Protocolo após o fechamento; Correções do protocolo de escrita) · docs/consistency.md (Limites operacionais) · benchmarks/test_protocol.py</div>
+    <aside class="notes"><p><strong>Opcional.</strong> A auditoria corrigiu também o E6 original: o pool de 5 conexões para 8 clientes favorecia o Cassandra, e não havia aquecimento. Com 16 conexões e 2 rodadas descartadas, a conclusão se manteve. Isso mostra o que fazemos quando o protocolo tem um problema: corrigimos e medimos de novo, sem apagar o histórico.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Aprofundamento <span class="sep">·</span> O custo da garantia</p>
+      <h2 class="mid">Exatidão tem preço: mais rodadas de Paxos por escrita.</h2>
+      <div class="cols c2" style="margin-top:36px">
+        <div>
+          <table class="data">
+            <thead><tr><th>Cassandra</th><th>Histórica</th><th>Final</th></tr></thead>
+            <tbody>
+              <tr><td>CREATE: operações condicionais (LWT)</td><td class="n">2</td><td class="n">4</td></tr>
+              <tr><td>DELETE: transições que mexem no contador</td><td>1 LWT + contador</td><td>+ intenção + remoção</td></tr>
+              <tr><td>Painel: leituras por dia</td><td class="n">1</td><td class="n">2</td></tr>
+            </tbody>
+          </table>
+          <div class="note alert" style="margin-top:28px"><strong>Todos os benchmarks apresentados (15/11 a 01/12) mediram a versão histórica.</strong> Os commits registrados nas execuções são anteriores ao schema 003. Os números de E4 e E6 não incluem esse custo.</div>
+        </div>
+        <div class="col-rule signal">
+          <h3>Ensaio final reduzido</h3>
+          <p class="small" style="margin-top:12px">Experimento separado, de escopo reduzido, para estimar o custo da versão final. Não substitui nem se soma às campanhas.</p>
+          <div data-ensaio style="margin-top:20px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="source">contagem de instruções em backend/src/storage/cassandra.rs (versão local corrigida) · environment.json → git.commit das execuções · src/data/ensaio-final.json</div>
+    <aside class="notes"><p><strong>Opcional, mas importante se perguntarem "quanto custa?".</strong> Pela leitura do código: o CREATE passa de duas para quatro operações condicionais, e o painel faz uma leitura extra por dia. Como cada LWT é uma rodada de Paxos, esperamos escrita mais lenta. Os benchmarks que mostramos foram medidos antes da proteção existir; dizemos isso explicitamente. O quadro do ensaio só mostra números se houver resultado registrado; sem arquivo de resultado, aparece como não verificado.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  17 · DEMONSTRAÇÃO
+========================================================== -->
+<section id="demo">
+  <section>
+    <div class="frame">
+      <p class="kicker">Demonstração ao vivo</p>
+      <h2>Agora, o sistema real.</h2>
+      <p class="lead">Dashboard Svelte consultando a API e os dois bancos com a massa carregada. Nenhum número da tela é fixo ou simulado.</p>
+      <div class="demo-grid" style="margin-top:56px">
+        <a class="demo-link" data-dash="visao-geral"><span class="n">01</span><span class="t">Visão geral</span><span class="d">indicadores, série horária, severidade, categorias</span><span class="u"></span></a>
+        <a class="demo-link" data-dash="visao-geral"><span class="n">02</span><span class="t">PostgreSQL ⇄ Cassandra</span><span class="d">seletor no topo: mesmos totais, outro tempo</span><span class="u"></span></a>
+        <a class="demo-link" data-dash="investigacao"><span class="n">03</span><span class="t">Investigação e filtros</span><span class="d">Q1, Q2, Q3 com cursor e READ por UUID</span><span class="u"></span></a>
+        <a class="demo-link" data-dash="comparacao"><span class="n">04</span><span class="t">Comparação ao vivo</span><span class="d">painel agregado e Q1 N vezes nos dois bancos</span><span class="u"></span></a>
+        <a class="demo-link" data-dash="benchmarks"><span class="n">05</span><span class="t">Benchmarks</span><span class="d">histórico, escala 1 → 5 M, Windows e Arch</span><span class="u"></span></a>
+      </div>
+      <p class="small muted" style="margin-top:44px">Endereço padrão <code>http://localhost:5173/</code>; outro host: abra a apresentação com <code>?dash=http://host:porta/</code>. Contingência: ↓ capturas reais.</p>
+    </div>
+    <aside class="notes">
+      <p><strong>⏱ 13:50–19:00 · Paulo apresenta, Pedro conduz o computador.</strong> Antes da aula: ligar na tomada, subir bancos e API, aquecer (painel duas vezes na Comparação e Q1 uma vez). Em 5 M, a primeira consulta fria do painel no PostgreSQL pode passar do prazo do armazenamento; repita uma vez. Roteiro completo em docs/apresentacao/roteiro-demo.md.</p>
+      <ol>
+        <li>Visão geral (Cassandra): semana 26/10–01/11, totais e o pico de 27/10 às 09h (campanha de varredura). [01]</li>
+        <li>Troque para PostgreSQL: números idênticos, tempo no banco maior. [02]</li>
+        <li>Filtro Alerta + severidade 5; atalho do pico. Volte para Todas.</li>
+        <li>Investigação Q2 com <code>2001:db8:bad:4::6</code>: página, Próxima (cursor), READ de um evento. Troque a fonte. [03]</li>
+        <li><strong>Comparação · Painel agregado (requisito R14, nunca cortar)</strong>: 10 repetições, selo de resultado idêntico, Cassandra mais rápido. Depois Q1: PostgreSQL vence. [04]</li>
+        <li>Benchmarks: histórico 1 M e a comparação entre volumes; mostre Windows e Arch separados. [05]</li>
+      </ol>
+      <p>Se algo falhar: vá para os slides de contingência abaixo (↓) e diga que são capturas, não tela ao vivo.</p>
+    </aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Contingência <span class="sep">·</span> captura real <span class="sep">·</span> Visão geral</p>
+      <div class="cols c-8-4" style="margin-top:6px">
+        <div class="shot-wrap" data-shot="visao-geral" data-alt="Dashboard CyberGuard, visão geral com a massa de 5 milhões"
+             data-shot-fallback="visao-geral-2m" data-fallback-alt="Dashboard CyberGuard, visão geral com a massa de 2 milhões (23/11)"
+             data-fallback-cap="Massa de 2 M, 23/11 (docs/apresentacao/img/dashboard-visao-geral.png). Os números da tela não são os de 5 M."></div>
+        <div>
+          <h3>Visão geral</h3>
+          <p class="shot-cap">Indicadores, série horária por categoria e volume diário, consultados na fonte selecionada.</p>
+          <p class="shot-cap muted">Captura do dashboard real; o rodapé da tela indica fonte e tempos.</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><p><strong>Contingência.</strong> Diga: "Esta é uma captura do sistema real, não a tela ao vivo." Aponte os totais, a série horária e o seletor de fonte.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Contingência <span class="sep">·</span> captura real <span class="sep">·</span> Fonte PostgreSQL</p>
+      <div class="cols c-8-4" style="margin-top:6px">
+        <div class="shot-wrap" data-shot="visao-geral-postgresql" data-alt="Mesma visão geral consultada no PostgreSQL"></div>
+        <div>
+          <h3>Mesma pergunta, outra fonte</h3>
+          <p class="shot-cap">Os totais são idênticos; muda o tempo de resposta do banco.</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><p><strong>Contingência.</strong> Compare com a captura anterior: mesmos totais, tempo diferente.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Contingência <span class="sep">·</span> captura real <span class="sep">·</span> Investigação</p>
+      <div class="cols c-8-4" style="margin-top:6px">
+        <div class="shot-wrap" data-shot="investigacao" data-alt="Investigação Q2 por IP no dashboard"></div>
+        <div>
+          <h3>Investigação</h3>
+          <p class="shot-cap">Q1, Q2 e Q3 com paginação por cursor, tempo por página e detalhe do evento com READ por UUID.</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><p><strong>Contingência.</strong> Explique o cursor keyset e o READ por UUID que confere o conteúdo.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Contingência <span class="sep">·</span> captura real <span class="sep">·</span> Comparação ao vivo</p>
+      <div class="cols c-8-4" style="margin-top:6px">
+        <div class="shot-wrap" data-shot="comparacao" data-alt="Comparação ao vivo do painel agregado nos dois bancos"></div>
+        <div>
+          <h3>Comparação ao vivo</h3>
+          <p class="shot-cap">A mesma consulta N vezes nos dois bancos: medianas, razão, cada execução e se o resultado é idêntico.</p>
+          <p class="shot-cap muted">Valores medidos com protocolo controlado: slides de resultados (E4).</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><p><strong>Contingência (R14).</strong> Se a demonstração ao vivo falhar, esta captura e o slide de resultados do E4 cobrem o requisito de mostrar a consulta que evidencia o ganho NoSQL, mas diga que não é ao vivo.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">Contingência <span class="sep">·</span> captura real <span class="sep">·</span> Benchmarks</p>
+      <div class="cols c-8-4" style="margin-top:6px">
+        <div class="shot-wrap" data-shot="benchmarks" data-alt="Seção de benchmarks do dashboard"></div>
+        <div>
+          <h3>Benchmarks</h3>
+          <p class="shot-cap">Resultados gravados em <code>summary.json</code>: protocolo, ambiente, energia, cache, medianas em escala log e limitações, por cenário.</p>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><p><strong>Contingência.</strong> Mostre que o dashboard lê os mesmos arquivos usados nesta apresentação.</p></aside>
+  </section>
+</section>
+
+<!-- =========================================================
+  18 · SÍNTESE (Paper)
+========================================================== -->
+<section id="sintese" class="paper" data-background-color="#F1F5F9">
+  <div class="frame">
+    <p class="kicker">Reflexão</p>
+    <h2>Não existe um banco universalmente superior. Existe a pergunta certa para cada modelo.</h2>
+    <div class="cols c2" style="margin-top:56px">
+      <div class="col-rule fragment" data-fragment-index="1" style="border-top-color:var(--pg)">
+        <h3><span class="db pg">PostgreSQL foi superior</span></h3>
+        <ul class="clean small" style="margin-top:16px">
+          <li>Busca por chave e páginas ordenadas: E1–E3, <span data-f="readsW5.min" data-fmt="x2"></span> a <span data-f="readsW5.max" data-fmt="x2"></span> (Windows, 5 M).</li>
+          <li>Escritas quando os dois confirmam antes do fsync.</li>
+          <li>Agregado sempre exato, SQL ad hoc, transações e integridade declarada.</li>
+        </ul>
+        <p class="small" style="margin-top:14px"><strong>Custo:</strong> a agregação na leitura cresce com a massa; a view materializada exige REFRESH completo.</p>
+      </div>
+      <div class="col-rule fragment" data-fragment-index="2" style="border-top-color:var(--cs)">
+        <h3><span class="db cs">Cassandra foi superior</span></h3>
+        <ul class="clean small" style="margin-top:16px">
+          <li>Painel pré-agregado: <span data-f="e4w.5.ratio" data-fmt="x2"></span> (Windows) e <span data-f="e4a.ratio" data-fmt="x2"></span> (Arch) em 5 M, com leitura que não cresce com a massa.</li>
+          <li>Escritas na configuração padrão da Windows, com durabilidade diferente.</li>
+          <li>Distribuição e alta disponibilidade: características da arquitetura, <em>não medidas</em> aqui.</li>
+        </ul>
+        <p class="small" style="margin-top:14px"><strong>Custo:</strong> uma tabela por pergunta, 3N + A linhas, leitura canônica por resultado, LWT e contadores que exigem proteção.</p>
+      </div>
+    </div>
+    <p class="lead fragment" data-fragment-index="3" style="margin-top:44px">Escolher pelo padrão de acesso, pela consistência exigida e pelo crescimento. Não por "NoSQL é mais rápido".</p>
+  </div>
+  <div class="source">Síntese dos slides de resultados · H1, H2 e H3 sustentadas nos dois ambientes (H3 com resultado de escrita dependente do ambiente)</div>
+  <aside class="notes">
+    <p><strong>⏱ 19:00–19:40 · Pedro e Paulo.</strong> [CLIQUE 1] Pedro: onde o PostgreSQL foi superior e o que isso custa. [CLIQUE 2] Paulo: onde o Cassandra foi superior e o que isso custa. Note que "distribuição" aparece como característica não medida, de propósito.</p>
+    <p>[CLIQUE 3] Frase de síntese, dita por um dos dois, devagar.</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+  19 · LIMITAÇÕES
+========================================================== -->
+<section id="limitacoes">
+  <div class="frame">
+    <p class="kicker">Validade</p>
+    <h2 class="mid">O que estes resultados não dizem.</h2>
+    <div class="cols c3" style="margin-top:44px">
+      <div class="col-rule alert"><h3>Um nó</h3><p class="small" style="margin-top:12px">Sem escalabilidade horizontal, replicação, quorum real ou tolerância a falhas: as principais vantagens de produção do Cassandra.</p></div>
+      <div class="col-rule alert"><h3>Recursos assimétricos</h3><p class="small" style="margin-top:12px">5 GiB × 2 GiB de memória, sem limite de CPU, bancos, API e cliente na mesma máquina; campanha Windows na bateria.</p></div>
+      <div class="col-rule alert"><h3>Cache quente</h3><p class="small" style="margin-top:12px">Sem medição de cache frio nem de I/O de disco dominante; acertos registrados por execução.</p></div>
+      <div class="col-rule"><h3>Massa sintética</h3><p class="small" style="margin-top:12px">Realismo controlado e documentado; uma janela fixa de 7 dias no painel.</p></div>
+      <div class="col-rule"><h3>Fronteiras de medição</h3><p class="small" style="margin-top:12px">db_ms inclui drivers diferentes (SQLx × Scylla); o E5 usa psql. Leituras com cliente sequencial.</p></div>
+      <div class="col-rule"><h3>Versão medida</h3><p class="small" style="margin-top:12px">Campanhas anteriores à intenção durável; 20 M incompleto e fora da comparação.</p></div>
+    </div>
+  </div>
+  <div class="source">docs/benchmark-methodology.md (Limitações e ameaças à validade; Fechamento das campanhas) · benchmarks/results/excluded.json</div>
+  <aside class="notes"><p><strong>⏱ 19:40–20:00 · Paulo (rápido; detalhar só se perguntarem).</strong> Leia apenas os títulos. Frase: "Declaramos as limitações porque elas definem até onde as conclusões valem."</p></aside>
+</section>
+
+<!-- =========================================================
+  20 · ENCERRAMENTO CIRCULAR
+========================================================== -->
+<section id="encerramento" data-auto-animate>
+  <div class="frame">
+    <p class="kicker">De volta à segunda-feira, 9h</p>
+    <h2 data-id="cover-title" style="max-width:1600px">Os mesmos dados. Duas arquiteturas. <span class="signal">Respostas diferentes, porque as perguntas são diferentes.</span></h2>
+    <div class="grow"></div>
+    <div class="chart" data-chart="stream" data-opts='{"annotated":true}' data-id="stream"></div>
+    <div class="cols c-8-4" style="margin-top:34px; align-items:end">
+      <p class="lead" style="margin-top:0">"O que aconteceu nesta semana?" O índice encontra o evento; o contador já sabia a resposta. Escolher um é escolher qual custo pagar.</p>
+      <div style="text-align:right"><p class="figure-num md">Perguntas?</p><p class="small muted" style="margin-top:10px">Pedro Luiz · Paulo Henrico · UNIFOR</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>⏱ 20:00 · Pedro.</strong> O título da abertura volta, agora completo. Retome a pergunta do início. O mesmo fluxo de eventos da capa, agora com o que aprendemos: o índice B-tree encontra e entrega o evento; a partição com contador entrega a resposta pronta.</p>
+    <p>Frase final: "Não medimos qual banco é melhor. Medimos o preço de cada resposta." Agradeça e abra para perguntas. O apêndice (→) tem tabelas completas, mapa de critérios e respostas preparadas.</p>
+  </aside>
+</section>
+
+<!-- =========================================================
+  APÊNDICE
+========================================================== -->
+<section id="apendice">
+  <section>
+    <div class="frame">
+      <p class="kicker">Apêndice técnico</p>
+      <h2 class="mid">Para perguntas.</h2>
+      <div class="cols c2 appendix-nav" style="margin-top:44px">
+        <div>
+          <a href="#/apendice/1">A1 · Critérios do professor ↔ evidências</a>
+          <a href="#/apendice/2">A2 · Perguntas prováveis</a>
+          <a href="#/apendice/4">A3 · Tabela completa · Windows 1/2/5 M</a>
+          <a href="#/apendice/5">A4 · Tabela · Arch 5 M</a>
+        </div>
+        <div>
+          <a href="#/apendice/6">A5 · Histórico 15/11 · 1 M</a>
+          <a href="#/apendice/7">A6 · E5 e E6 completos</a>
+          <a href="#/apendice/8">A7 · Referências técnicas</a>
+          <a href="#/abertura">↺ Voltar à abertura</a>
+        </div>
+      </div>
+    </div>
+    <aside class="notes"><p>Índice do apêndice. Navegue com ↓ ou clique no item. Use <kbd>Esc</kbd> para a visão geral de todos os slides.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A1 <span class="sep">·</span> Critérios de avaliação ↔ onde está a evidência</p>
+      <table class="data compact" style="margin-top:20px">
+        <thead><tr><th>Critério (pontos)</th><th>Nesta apresentação</th><th>No repositório</th></tr></thead>
+        <tbody>
+          <tr><td>Pesquisa (1,0)</td><td>Paradigmas · arquitetura distribuída · pesquisa ↓</td><td>docs/entregas/10-11-pesquisa-cassandra.md</td></tr>
+          <tr><td>Comparação técnica (1,5)</td><td>Paradigmas · modelagem · consistência · síntese</td><td>docs/entregas/17-11 · docs/consistency.md</td></tr>
+          <tr><td>Modelagem, implementação e CRUD (1,0)</td><td>Modelagem (Auto-Animate) · esquemas · CRUD · arquitetura</td><td>database/ · backend/ · test_integration.py</td></tr>
+          <tr><td>Massa, carga e documentação (1,0)</td><td>Massa · cenários · partições · armazenamento</td><td>data/bulk/ · docs/bulk-load.md · docs/entregas/19-11</td></tr>
+          <tr><td>Experimentos e vantagem NoSQL (2,0)</td><td>Metodologia · E1–E6 · E4 em escala · E5 · Arch</td><td>benchmarks/results/ · docs/benchmark-methodology.md</td></tr>
+          <tr><td>Dashboard real, filtros e tempos (2,5)</td><td>Demonstração ao vivo · contingência</td><td>frontend/ · docs/apresentacao/roteiro-demo.md</td></tr>
+          <tr><td>Apresentação e justificativa (1,0)</td><td>Narrativa completa · limitações · auditoria</td><td>docs/apresentacao/reveal/</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted" style="margin-top:20px">Requisitos R01–R15: docs/requirements.md. R06: mínimo de 1 M atendido com 5 M validados. R09: 30 medições por operação (mínimo 10). R14: comparação ao vivo do painel agregado.</p>
+    </div>
+    <aside class="notes"><p>Use se o professor quiser conferir a cobertura. Pesos de docs/requirements.md (Avaliação).</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A2 <span class="sep">·</span> Perguntas prováveis (1/2)</p>
+      <dl class="qa" style="margin-top:6px">
+        <dt>O 53,83× não é injusto com o PostgreSQL?</dt>
+        <dd>Ele mede pré-agregação contra agregação na leitura, a modelagem idiomática de cada um. O PostgreSQL recebeu índice de cobertura, estatísticas atualizadas e o SQL mais rápido testado; o E5 mostra que, pré-agregado, ele lê na mesma ordem de grandeza.</dd>
+        <dt>Por que 113× no Arch e 54× na Windows?</dt>
+        <dd>Ambientes diferentes (hardware, SO, VM do Docker Desktop, bateria). Não isolamos a causa; comparamos bancos só dentro de cada ambiente.</dd>
+        <dt>Com três nós, o Cassandra ganharia nas buscas por chave?</dt>
+        <dd>Não medimos. A leitura canônica por resultado continuaria existindo; distribuição muda capacidade e disponibilidade, não esse trabalho por página.</dd>
+        <dt>Por que não copiar o conteúdo nas projeções?</dt>
+        <dd>Cada UPDATE viraria 3–4 escritas e exigiria convergência entre cópias. Escolhemos menos amplificação e conteúdo sempre atual, pagando uma leitura extra.</dd>
+      </dl>
+    </div>
+    <aside class="notes"><p>Respostas curtas preparadas. Mantenha cada uma em até 20 segundos.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A2 <span class="sep">·</span> Perguntas prováveis (2/2)</p>
+      <dl class="qa" style="margin-top:6px">
+        <dt>E 20 milhões?</dt>
+        <dd>Campanha incompleta no Arch: checkpoint de 17.409.000 no PostgreSQL e 20.000.000 no Cassandra, sem validação conjunta nem benchmark. Não entra na comparação.</dd>
+        <dt>Logged batch não é uma transação?</dt>
+        <dd>Garante que as mutações serão aplicadas, mas não isola leituras entre partições. Por isso o estado pending esconde o evento até a ativação.</dd>
+        <dt>Por que UUID v4 e não timeuuid?</dt>
+        <dd>O mesmo desempate (occurred_at, event_id) funciona nos dois bancos, e o cliente pode repetir um CREATE com o mesmo ID.</dd>
+        <dt>Por que mediana e cache quente?</dt>
+        <dd>Mediana resiste a picos de GC e autovacuum. Cache frio exigiria esvaziar o cache do SO da VM, procedimento destrutivo para o ambiente; está declarado como limitação.</dd>
+        <dt>Usaram ALLOW FILTERING?</dt>
+        <dd>Nunca. Toda consulta informa a chave de partição completa.</dd>
+      </dl>
+    </div>
+    <aside class="notes"><p>Continuação das perguntas prováveis.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A3 <span class="sep">·</span> Campanha Windows · mediana HTTP (ms) · 1, 2 e 5 M</p>
+      <div class="chart" data-chart="scaleTable" data-opts='{"campaign":"windows"}' style="margin-top:20px"></div>
+      <p class="small muted" style="margin-top:16px">* intervalos interquartis sobrepostos. Execuções: 20261123T193439Z-main · 20261123T201831Z-main · 20261124T095108Z-main.</p>
+    </div>
+    <aside class="notes"><p>Visão tabular completa (acessibilidade e conferência). Gerada do summary.json.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A4 <span class="sep">·</span> Campanha Arch Linux · mediana HTTP (ms) · 5 M</p>
+      <div class="chart" data-chart="scaleTable" data-opts='{"campaign":"arch"}' style="margin-top:20px; max-width:1100px"></div>
+      <p class="small muted" style="margin-top:16px">* intervalos interquartis sobrepostos. Execução 20261201T213602Z-main. Não comparar valores absolutos com a Windows.</p>
+    </div>
+    <aside class="notes"><p>Tabela do Arch, separada de propósito.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A5 <span class="sep">·</span> Campanha histórica 15/11 · 1 M · mediana HTTP (ms)</p>
+      <div class="chart" data-chart="historicTable" style="margin-top:20px"></div>
+      <p class="small muted" style="margin-top:16px">20261115T053008Z-main · primeira campanha, sem pré-aquecimento de 30 passadas; valores absolutos não comparáveis com a campanha de escala.</p>
+    </div>
+    <aside class="notes"><p>A campanha que deu origem ao 21,9× histórico. Ela continua preservada sem alteração.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A6 <span class="sep">·</span> E5 (painel 7 dias) e E6 (latência mediana, ms)</p>
+      <div class="cols c2" style="margin-top:20px">
+        <div class="chart" data-chart="e5Table"></div>
+        <div class="chart" data-chart="writesTable"></div>
+      </div>
+      <p class="small muted" style="margin-top:16px">E5: psql \timing (PG) e Server-Timing (CS). E6: 8 clientes, 10 rodadas × 100 eventos; em negrito, o mais rápido.</p>
+    </div>
+    <aside class="notes"><p>Controle E5 e escritas E6 por volume e ambiente.</p></aside>
+  </section>
+  <section>
+    <div class="frame">
+      <p class="kicker">A7 <span class="sep">·</span> Referências técnicas</p>
+      <ul class="clean small" style="margin-top:16px; columns:2; column-gap:80px">
+        <li>Apache Cassandra 5.0: arquitetura (Dynamo), CQL DML, LWT e contadores · cassandra.apache.org/doc</li>
+        <li>PostgreSQL 17: índices multicoluna, index-only scans, EXPLAIN, view materializada · postgresql.org/docs/17</li>
+        <li>Chang et al. Bigtable: A Distributed Storage System for Structured Data. OSDI 2006.</li>
+        <li>DeCandia et al. Dynamo: Amazon's Highly Available Key-value Store. SOSP 2007.</li>
+        <li>OCSF 1.3.0: Authentication, Network Activity, Detection Finding · schema.ocsf.io</li>
+        <li>RFC 4122 (UUID) · RFC 3339 (datas) · RFC 1918, 4193, 5737, 3849 (endereços)</li>
+        <li>Axum, Tokio, SQLx, Scylla Rust Driver · Svelte 5 · Reveal.js 5.2.1</li>
+        <li>Repositório: README.md, docs/ (requirements, architecture, data-model, query-patterns, consistency, bulk-load, benchmark-methodology)</li>
+        <li>Evidências: benchmarks/results/ (raw.csv, environment.json, run.json, summary.json) · data/bulk/ (manifestos e relatórios)</li>
+      </ul>
+    </div>
+    <aside class="notes"><p>Referências citadas na documentação do projeto.</p></aside>
+  </section>
+</section>
+
+</div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

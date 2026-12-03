@@ -119,7 +119,7 @@ Se faltar tempo, encurte os slides 6, 8, 11 e 15 e a investigação na demonstra
   - No painel, a diferença cresceu de 14,8× para 21,9× de 1 M para 2 M, porque só a agregação do PostgreSQL acompanha a massa.
   - Nas buscas por chave, o PostgreSQL continuou vencendo e os dois ficaram estáveis.
   - Medimos dois volumes em uma máquina, com os mesmos limites de memória (2 GiB para o PostgreSQL e 5 GiB para o Cassandra). Não extrapolamos: com muito mais dados, o PostgreSQL passaria do seu limite de memória antes, o que mudaria a comparação.
-- **"Por que não 5 M?"** O gerador e o manifesto suportam 5 M e a carga é incremental. Paramos em 2 M porque o notebook ficou na bateria; o watchdog impediu cargas abaixo de 22% para não arriscar os dados.
+- **Até onde a carga foi validada?** 5 M nos dois bancos, em Windows e Arch. Na tentativa de 20 M no Arch, o checkpoint PostgreSQL parou em 17.409.000 e o Cassandra chegou a 20.000.000.
 
 - **"O PostgreSQL não poderia pré-agregar também?"**
   - Sim, e isso foi medido no E5: a view materializada lê em cerca de 1 ms (psql), mas fica desatualizada, e cada REFRESH recalcula a tabela inteira (282 ms com 1 M na campanha histórica; 640 ms com 2 M).
@@ -136,10 +136,12 @@ Se faltar tempo, encurte os slides 6, 8, 11 e 15 e a investigação na demonstra
   - O CREATE do Cassandra paga 2 LWT para garantir UUID único.
 - **"E a escalabilidade?"** Não foi medida, porque o ambiente tem um nó. É a principal vantagem do Cassandra em produção e foi apresentada apenas na teoria.
 - **"Os dados são iguais nos dois bancos?"**
-  - Sim. A validação integral passou em 22/22 verificações em 1 M e de novo em 2 M (23/11/2026).
+  - Sim. A validação integral passou em 22/22 verificações em 1 M em 2 M (23/11) e em 5 M (24/11 no Windows e 01/12 no Arch).
   - O rollup é idêntico à agregação SQL, célula a célula.
   - Cada medição do benchmark compara o hash das respostas.
 - **"O tempo mostrado no dashboard é o mesmo do benchmark?"**
   - Não. O dashboard mostra uma observação ao vivo no navegador (passando pelo proxy do Vite).
   - Os números oficiais estão nos arquivos de `benchmarks/results/`, medidos com o protocolo do slide 11.
   - O vencedor é o mesmo; a razão exata varia.
+
+Use o resultado de 5 M na conclusão. No Windows, o E4 semanal mediu 452,647 / 8,409 ms (PostgreSQL / Cassandra). No Arch, 396,139 / 3,489 ms. Apresente os dois ambientes em linhas separadas e identifique a imagem do dashboard de 2 M como captura histórica.

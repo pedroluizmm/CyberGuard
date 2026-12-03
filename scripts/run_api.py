@@ -13,6 +13,7 @@ stay managed by Docker Compose; no volume is created or removed here. A native
 is installed on the host.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -45,6 +46,26 @@ def health(timeout: float = 3.0):
         return None
 
 
+def source_sha256(paths) -> str:
+    digest = hashlib.sha256()
+    for path in sorted(paths):
+        name = path.relative_to(ROOT).as_posix().encode()
+        contents = path.read_bytes().replace(b"\r\n", b"\n")
+        for value in (name, contents):
+            digest.update(len(value).to_bytes(8, "big"))
+            digest.update(value)
+    return digest.hexdigest()
+
+
+def backend_sha256() -> str:
+    backend = ROOT / "backend"
+    paths = [backend / name for name in ("Cargo.toml", "Cargo.lock")]
+    build_script = backend / "build.rs"
+    if build_script.is_file():
+        paths.append(build_script)
+    return source_sha256([*paths, *backend.joinpath("src").rglob("*.rs")])
+
+
 def build(args) -> None:
     profile = [] if args.debug else ["--release"]
     offline = ["--offline"] if args.offline else []
@@ -53,6 +74,7 @@ def build(args) -> None:
         "run", "--rm", "--name", "cyberguard-rust-build",
         "--mount", f"type=bind,source={ROOT},target=/workspace",
         "--workdir", "/workspace/backend", "--env", "CARGO_HOME=/workspace/tmp/cargo",
+        "--env", f"CYBERGUARD_BACKEND_SHA256={backend_sha256()}",
         IMAGE, "sh", "-c", command])
     print(f"PASS: built backend/target/{'debug' if args.debug else 'release'}/cyberguard-api")
 

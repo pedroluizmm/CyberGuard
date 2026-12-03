@@ -77,7 +77,7 @@ Nenhum cache foi limpo, nenhum serviço foi reiniciado entre etapas e não houve
 
 ## Ampliação além de 1 M (23/11)
 
-A massa cresce **acrescentando índices** ao mesmo dataset: `event(i)` não depende do total, então 2 M contém exatamente os eventos de 1 M mais os índices `[1 M, 2 M)`, e assim por diante até o limite do gerador (5 M). Nada foi apagado ou recarregado.
+A massa cresce **acrescentando índices** ao mesmo dataset: `event(i)` não depende do total, então 2 M contém exatamente os eventos de 1 M mais os índices `[1 M, 2 M)`, e assim por diante até o limite do gerador (20 M). Nada foi apagado ou recarregado.
 
 - **Manifesto ampliado:** `python scripts/generation/generate_bulk.py --count 5000000` grava `data/bulk/cyberguard-bulk-v1.manifest-5000000.json` (≈ 380 KB, 5 000 hashes de chunk e perfis de 1, 2, 3, 4 e 5 M). O script confere que os chunks, perfis e o "mundo" dos primeiros 1 M eventos são idênticos ao manifesto original, que continua byte a byte igual.
 - **Mesma distribuição:** os eventos novos seguem as mesmas regras do gerador (janela de 28 dias, perfis horários, Zipf de dispositivos/IPs, 20 campanhas). Logo, cada janela de tempo recebe proporcionalmente mais eventos: o painel de 7 dias cobre 244 881 eventos em 1 M, e a contagem medida em cada volume está em `environment.json` (`workload`) de cada execução. Nenhuma distribuição nova foi criada para favorecer um banco.
@@ -112,3 +112,5 @@ foreach ($n in 2000000, 3000000, 5000000) {
 Se o watchdog parar a carga, investigue a causa registrada em `STOP` e em `watchdog-*.ndjson`, apague o arquivo de parada e repita o mesmo comando: a carga retoma do checkpoint.
 
 Use `--docker-config tmp/docker` nos scripts que acessam Docker, se o perfil Docker não puder ser lido. A carga é retomável: repetir o mesmo comando continua do checkpoint. Para recomeçar do zero em outro ambiente, use bancos novos; nunca apague volumes ou tabelas existentes para isso.
+
+O marco integralmente validado ? 5 M nos dois ambientes. O manifesto de 20 M preserva todos os prefixos j? publicados. Os checkpoints da tentativa Arch indicam Cassandra em 20 M e PostgreSQL em 17.409.000, sem validação conjunta. Consulte a [metodologia](benchmark-methodology.md#fechamento-das-campanhas).

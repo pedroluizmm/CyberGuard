@@ -1,0 +1,6 @@
+{
+  "status": "pendente",
+  "motivo": "Os números do ensaio reduzido feito na auditoria (versão com intenção durável × versão anterior) não estão versionados em benchmarks/results nem em data/bulk/reports. Sem arquivo de resultado, a apresentação não exibe valores. Para incluí-los, registre aqui as medianas medidas com status \"medido\" e a pasta de origem em \"fonte\".",
+  "fonte": "",
+  "linhas": []
+}

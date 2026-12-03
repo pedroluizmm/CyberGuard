@@ -25,7 +25,7 @@ flowchart LR
 | `scripts/` | Ambiente, esquemas, execução da API em contêiner, geração/carga/validação e reconciliação do rollup |
 | `benchmarks/` | Executor experimental e resultados brutos, separados das consultas de negócio |
 
-A ingest?o usa o CREATE da API, e o executor fica em `benchmarks/`. N?o h? m?dulos fict?cios.
+A ingestão usa o CREATE da API, e o executor fica em `benchmarks/`. Não há módulos fictícios.
 
 ## Fluxos
 
@@ -52,7 +52,7 @@ Um único nó economiza recursos na máquina de 16 GB e permite avaliar modelage
 - Não há Kafka, Redis, Elasticsearch, Kubernetes nem publicação externa.
 
 
-## Refer?ncia consolidada
+## Referência consolidada
 
 ### analytics
 
@@ -92,3 +92,9 @@ O executor experimental fica fora do backend, em `benchmarks/run_benchmarks.py`,
 - `GET /api/benchmarks/summary`, que serve somente leitura o `summary.json` medido.
 
 Metodologia e resultados: `docs/benchmark-methodology.md`.
+
+## Operação após o fechamento
+
+O Cassandra registra intenções duráveis antes de atualizar o rollup e o painel rejeita dias com intenções pendentes. A API distingue aquisição de conexão, prazo SQL/CQL, espera de lock e prazo HTTP. O PostgreSQL reserva até 24 s para a instrução, com limite HTTP de 30 s e aquisição do pool configurada separadamente. O runtime publica a assinatura das fontes compiladas pelo script e do executável para rastreabilidade experimental.
+
+O Cargo fixa url 2.5.9, versão corrigida pelo RUSTSEC-2026-0592. O aviso RUSTSEC-2026-0543 de chrono é de manutenção e não oferece versão corrigida. Uma substituição envolve a serialização UTC e a integração com os drivers SQLx e Scylla. Os avisos de rsa e libsqlite3-sys afetam entradas opcionais do lockfile que ficam fora da árvore normal Linux desta API.
