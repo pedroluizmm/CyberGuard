@@ -11,9 +11,11 @@
     "build:tecnico": "node scripts/build_tecnico.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 5181 --strictPort",
     "notes": "node scripts/export_notes.mjs",
-    "audit": "node scripts/audit.mjs",
+    "audit": "node scripts/audit_motion.mjs",
     "pdf": "node scripts/export_pdf.mjs",
-    "capture": "node scripts/capture_dashboard.mjs"
+    "capture": "node scripts/capture_dashboard.mjs",
+    "build:anterior": "node scripts/build_tecnico.mjs anterior",
+    "audit:v1": "node scripts/audit.mjs"
   },
   "devDependencies": {
     "@fontsource/ibm-plex-mono": "5.3.0",

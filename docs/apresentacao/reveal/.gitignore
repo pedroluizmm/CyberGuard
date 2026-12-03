@@ -1,3 +1,4 @@
 # capturas e relatório bruto da auditoria (regeneráveis com npm run audit)
 auditoria/
 offline-tecnico/
+offline-anterior/

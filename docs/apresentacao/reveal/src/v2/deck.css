@@ -1,0 +1,143 @@
+/* CyberGuard · versão de engenharia com animações (quadro de 1920 × 1080)
+   Escala: títulos 76 px · subtítulos 40–48 · conteúdo 34–38 · rótulos 28–32 · números 80–150. */
+
+:root { --r-background-color: var(--carbon); }
+html, body, body.reveal-viewport { background: var(--carbon); }
+
+.reveal { font-family: var(--font-body); font-size: 34px; color: var(--ink); }
+.reveal .slides { text-align: left; }
+.reveal .slides section { padding: 0; height: 100%; }
+.reveal .slides section > .frame { position: absolute; inset: 0; }
+.reveal p { margin: 0; line-height: 1.35; }
+.reveal ul { margin: 0; padding: 0; list-style: none; }
+.reveal b, .reveal strong { font-weight: 600; color: var(--ink); }
+
+.reveal h1, .reveal h2, .reveal h3 {
+  font-family: var(--font-display); color: var(--ink); text-transform: none; text-shadow: none;
+  margin: 0; letter-spacing: -0.02em; line-height: 1.05;
+}
+/* título do slide: único, técnico, uma linha */
+.reveal h2.t { position: absolute; left: 100px; top: 58px; font-size: 76px; font-weight: 600; white-space: nowrap; }
+.reveal .sub { position: absolute; left: 102px; top: 146px; font-size: 42px; color: var(--slate); white-space: nowrap; }
+.reveal .sub b { color: var(--ink-2); font-weight: 500; }
+
+.stage { position: absolute; overflow: visible; }
+
+/* ---------- capa ---------- */
+.reveal h1.hero { position: absolute; left: 96px; top: 188px; font-size: 156px; font-weight: 600; letter-spacing: -0.04em; }
+.hero-sub { position: absolute; left: 100px; top: 392px; font-family: var(--font-display); font-size: 58px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.hero-sub .x { color: var(--slate); margin: 0 18px; font-weight: 400; }
+.hero-lead { position: absolute; left: 100px; top: 510px; width: 840px; font-size: 38px; color: var(--ink-2); line-height: 1.32 !important; }
+.hero-meta { position: absolute; left: 100px; bottom: 96px; display: flex; flex-direction: column; gap: 10px; }
+.hero-meta p { font-size: 34px; color: var(--ink); }
+.hero-meta p + p { font-size: 30px; color: var(--slate); }
+
+/* etiquetas dos bancos: cor + forma */
+.db { display: inline-flex; align-items: center; gap: 16px; white-space: nowrap; }
+.db::before { content: ''; width: 26px; height: 26px; flex: none; }
+.db.pg::before { background: var(--pg); border-radius: 50%; }
+.db.cs::before { background: var(--cs); transform: rotate(45deg) scale(0.82); }
+
+/* ---------- coluna de texto (slide 2) ---------- */
+.textcol { position: absolute; left: 100px; top: 196px; width: 720px; display: flex; flex-direction: column; gap: 30px; }
+.textcol .lead { font-size: 40px; color: var(--ink); line-height: 1.28 !important; font-family: var(--font-display); font-weight: 500; }
+.textcol .lead em { font-style: normal; color: var(--cs); }
+.facts li { font-size: 34px; color: var(--ink-2); padding: 10px 0 10px 0; border-top: 2px solid var(--rule); display: grid; grid-template-columns: 170px 1fr; align-items: baseline; }
+.facts li b { font-family: var(--font-display); font-size: 36px; color: var(--signal); font-weight: 600; }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.pc h3 { font-size: 34px; font-weight: 600; margin-bottom: 10px; }
+.pc .ok h3 { color: var(--ok); }
+.pc .no h3 { color: var(--alert); }
+.pc li { font-size: 30px; color: var(--ink-2); line-height: 1.3; margin: 0 0 10px; padding-left: 22px; position: relative; }
+.pc li::before { content: ''; position: absolute; left: 0; top: 14px; width: 10px; height: 10px; border-radius: 50%; background: var(--slate-2); }
+.pc .ok li::before { background: var(--ok); }
+.pc .no li::before { background: var(--alert); }
+
+/* ---------- demonstração ---------- */
+.shot-wrap { position: absolute; left: 100px; top: 196px; width: 1380px; height: 776px; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 2px var(--rule); background: var(--carbon-2); }
+.shot-wrap img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; margin: 0; }
+.shot-wrap .overlay { position: absolute; inset: 0; }
+.shot-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 26px; font-size: 28px; color: var(--ink);
+  background: linear-gradient(to top, rgba(16, 24, 32, 0.96), rgba(16, 24, 32, 0.88)); }
+.shot-cap .tag { font-family: var(--font-mono); font-size: 28px; color: var(--signal); margin-right: 14px; }
+.shot-missing { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 60px; font-size: 34px; color: var(--ink-2); text-align: center; }
+.demo-steps { position: absolute; left: 1530px; top: 196px; width: 300px; display: flex; flex-direction: column; gap: 0; }
+.demo-steps a { display: grid; grid-template-columns: 64px 1fr; padding: 16px 0; border-top: 2px solid var(--rule); text-decoration: none; color: var(--ink); }
+.demo-steps .n { font-family: var(--font-mono); font-size: 30px; color: var(--signal); }
+.demo-steps .tt { font-family: var(--font-display); font-size: 32px; line-height: 1.15; font-weight: 500; }
+.demo-url { position: absolute; left: 1530px; top: 900px; width: 300px; font-family: var(--font-mono); font-size: 28px; color: var(--slate); line-height: 1.3 !important; }
+.live { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: var(--ok); margin-right: 12px; vertical-align: 2px; }
+.reveal .present .live { animation: live-blink 1.6s ease-in-out infinite; }
+@keyframes live-blink { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(92, 194, 143, 0.6); } 50% { opacity: 0.55; box-shadow: 0 0 0 12px rgba(92, 194, 143, 0); } }
+
+/* ---------- SVG: texto em px do quadro ---------- */
+.stage text { font-family: var(--font-body); }
+.t-num { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; font-feature-settings: 'tnum' 1; }
+.t-h { font-family: var(--font-display); font-size: 44px; font-weight: 600; }
+.t-l { font-family: var(--font-display); font-size: 38px; font-weight: 500; }
+.t-m { font-size: 34px; }
+.t-s { font-size: 30px; }
+.t-xs { font-size: 28px; }
+.t-mono { font-family: var(--font-mono); font-size: 28px; font-weight: 500; }
+.t-mono-m { font-family: var(--font-mono); font-size: 32px; font-weight: 500; }
+.b { font-weight: 600; }
+.c-ink { fill: var(--ink); } .c-ink2 { fill: var(--ink-2); } .c-slate { fill: var(--slate); }
+.c-pg { fill: var(--pg); } .c-cs { fill: var(--cs); } .c-sig { fill: var(--signal); }
+.c-alert { fill: var(--alert); } .c-ok { fill: var(--ok); } .c-dark { fill: var(--carbon); }
+
+/* formas */
+.box { fill: var(--carbon-2); stroke: var(--rule); stroke-width: 2; }
+.box.pg { stroke: var(--pg); } .box.cs { stroke: var(--cs); } .box.sig { stroke: var(--signal); }
+.box.alert { stroke: var(--alert); } .box.ok { stroke: var(--ok); } .box.dim { stroke: var(--rule); fill: var(--carbon); }
+.box.thick { stroke-width: 3; }
+.ln { fill: none; stroke: var(--rule); stroke-width: 2; }
+.ln.pg { stroke: var(--pg); } .ln.cs { stroke: var(--cs); } .ln.sig { stroke: var(--signal); } .ln.alert { stroke: var(--alert); }
+.ln.ok { stroke: var(--ok); } .ln.slate { stroke: var(--slate-2); } .ln.ink { stroke: var(--ink-2); }
+.ln.w3 { stroke-width: 3; } .ln.w4 { stroke-width: 4; } .ln.w6 { stroke-width: 6; } .ln.w10 { stroke-width: 10; }
+.ln.dash { stroke-dasharray: 8 10; }
+.ln.round { stroke-linecap: round; }
+.f-pg { fill: var(--pg); } .f-cs { fill: var(--cs); } .f-sig { fill: var(--signal); } .f-alert { fill: var(--alert); } .f-ok { fill: var(--ok); }
+.f-pg-d { fill: rgba(144, 133, 233, 0.32); } .f-cs-d { fill: rgba(26, 168, 185, 0.30); }
+.f-row { fill: #2a3946; } .f-row2 { fill: #34475a; } .f-dim { fill: #223040; }
+.node { fill: var(--carbon-3); stroke: var(--slate-2); stroke-width: 3; }
+.node.on { fill: var(--cs); stroke: var(--cs); }
+.node.coord { stroke: var(--signal); stroke-width: 4; }
+.grid { stroke: var(--rule-soft); stroke-width: 2; }
+.axis { stroke: var(--slate-2); stroke-width: 2; }
+
+/* partículas (camada .fx) */
+.p-sig { fill: var(--signal); } .p-pg { fill: var(--pg); } .p-cs { fill: var(--cs); } .p-ink { fill: var(--ink); } .p-alert { fill: var(--alert); }
+.pill rect.p-sig { fill: var(--signal); } .pill rect.p-pg { fill: var(--pg); } .pill rect.p-cs { fill: var(--cs); } .pill rect.p-ink { fill: var(--ink-2); }
+.pill-t { font-family: var(--font-mono); font-size: 28px; font-weight: 500; fill: var(--carbon); }
+.ring-sig { fill: none; stroke: var(--signal); stroke-width: 4; }
+.ring-alert { fill: none; stroke: var(--alert); stroke-width: 5; }
+.ring-cs { fill: none; stroke: var(--cs); stroke-width: 4; }
+.ring-pg { fill: none; stroke: var(--pg); stroke-width: 4; }
+.beam { fill: rgba(231, 180, 90, 0.18); stroke: var(--signal); stroke-width: 3; }
+
+/* controles do Reveal discretos */
+.reveal .controls { color: var(--slate-2); }
+.reveal .progress { height: 4px; color: var(--signal); background: transparent; }
+
+/* dica da tecla R (repetir a animação) */
+.replay-hint { position: fixed; right: 24px; top: 18px; font: 500 16px var(--font-mono); color: var(--slate-2); opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 30; }
+.replay-hint.on { opacity: 0.9; }
+
+/* notas no PDF (?print-pdf&notes=1) */
+.reveal .speaker-notes-pdf[data-layout="separate-page"] {
+  inset: 0; padding: 96px 140px; background: var(--carbon); color: var(--ink-2);
+  font-family: var(--font-body); font-size: 30px; line-height: 1.5;
+}
+.reveal .speaker-notes-pdf p { margin: 0 0 22px; max-width: 1500px; }
+.reveal .speaker-notes-pdf strong { color: var(--ink); }
+
+/* movimento reduzido: só o estado final, sem transições nem animações CSS */
+html.reduced-motion .reveal *, html.reduced-motion .reveal *::before, html.reduced-motion .reveal *::after {
+  animation: none !important; transition: none !important;
+}
+
+/* caminhos invisíveis usados só para mover partículas */
+.route { fill: none; stroke: none; }
+.f-sigd { fill: rgba(231, 180, 90, 0.28); }
+.f-slate2 { fill: var(--slate-2); }

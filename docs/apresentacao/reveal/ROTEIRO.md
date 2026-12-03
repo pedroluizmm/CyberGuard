@@ -1,171 +1,162 @@
 # CyberGuard · Roteiro dos apresentadores
 
 > Gerado de `index.html` por `npm run notes`. Não edite à mão: edite as notas e regenere.
-> Numeração = número do slide na tela (horizontal.vertical). Slides verticais (↓) são aprofundamentos opcionais.
+> 15 slides, sem verticais. Cada slide tem uma animação de 3–6 s que começa sozinha ao entrar e para no estado final;
+> [Animação] marca o trecho a narrar enquanto ela roda. A tecla R repete a animação; não há avanço automático.
 
-## 1 · Os mesmos dados.Duas arquiteturas.Diferentes respostas.
+## 1 · CyberGuard
 
-**⏱ 0:00–0:30 · Pedro.** Apresentem-se, digam o paradigma sorteado (orientado a colunas) e o par comparado: Apache Cassandra 5 e PostgreSQL 17. 
+**⏱ 0:00–0:40 · Pedro.** Apresentação da dupla e do tema: o paradigma sorteado foi o orientado a colunas (wide-column), representado pelo Apache Cassandra 5.0.9, comparado ao PostgreSQL 17.11. 
 
-Aponte o desenho: à esquerda do ponto âmbar, os eventos são os mesmos; à direita, cada banco os guarda de um jeito, linhas e índices num, partições e contadores no outro. 
+A animação mostra a proposta do trabalho: os mesmos eventos entram nos dois bancos e são organizados de formas diferentes, linhas e índices B-tree no PostgreSQL, partições e contadores no Cassandra. 
 
-Frase de abertura: "Carregamos exatamente os mesmos cinco milhões de eventos em dois bancos muito diferentes. A pergunta não é qual banco é melhor. É por que o mesmo dado produz respostas tão diferentes dependendo da pergunta."
+Roteiro em uma frase: primeiro o Cassandra e o paradigma; depois modelagem e implementação; em seguida a metodologia, os resultados (E1 a E6) e a demonstração do sistema.
 
-## 2 · Segunda-feira, 9h. O analista do SOC pergunta: o que aconteceu nesta semana?
+## 2 · O que é o Apache Cassandra?
 
-**⏱ 0:30–1:30 · Pedro.** Um SOC (centro de operações de segurança) recebe eventos o tempo todo: firewalls, VPN, IDS, servidores. O número em âmbar é real: os eventos que caem na semana do painel com 5 milhões na base. 
+**⏱ 0:40–2:10 · Paulo.** O Cassandra nasceu no Facebook em 2008, para a busca na caixa de entrada, e é projeto de topo da Apache desde 2010. Combina duas ideias publicadas: do Bigtable (Google, 2006) vem o modelo de dados, um mapa ordenado de linhas e colunas, e o armazenamento LSM (commit log, memtable e SSTables imutáveis); do Dynamo (Amazon, 2007) vem a distribuição sem mestre, por hashing consistente, com replicação configurável. 
 
-[CLIQUE 1] O analista quer a visão do todo: contagens. [CLIQUE 2] E depois o detalhe: o histórico de um sensor, um IP de campanha, os alertas de uma severidade, o conteúdo de um evento. Essas perguntas cortam os mesmos dados de jeitos diferentes; um único arranjo físico não favorece todas. 
+[Animação] Os nós formam um anel; cada nó responde por faixas de tokens. O protocolo gossip espalha o estado entre eles. Quando um registro chega, o particionador Murmur3 transforma a partition key, aqui (device_id, event_date), num token. Qualquer nó pode ser o coordenador: ele encaminha a escrita ao nó dono daquela faixa e às réplicas seguintes do anel. Com RF = 3, três nós guardam o dado. 
 
-[CLIQUE 3] O compromisso: três hipóteses escritas antes de medir. No fim dizemos quais se sustentaram. A comparação é justa por construção: mesma API, mesma requisição, só muda `/api/{postgresql|cassandra}`, e os dois bancos precisam devolver o mesmo JSON. 
+Consistência ajustável por operação: ONE, QUORUM, ALL. Com R + W maior que RF, a leitura vê a última escrita confirmada. Lightweight transactions (LWT, Paxos) dão linearizabilidade em uma partição, com mais rodadas de rede. 
 
-Fontes: Janela e volume: benchmarks/results/summary.json (Windows, 5 M, overview_7d) · docs/requirements.md · docs/benchmark-methodology.md (hipóteses)
+Deixe claro: o desenho é conceitual. O laboratório tem um único nó Cassandra, com RF = 1; não medimos replicação, escalabilidade horizontal nem tolerância a falhas. 
 
-## 3 · Um modelo pergunta o que os dados são. O outro, como serão lidos.
+Fontes: docs/entregas/10-11-pesquisa-cassandra.md · docs/architecture.md (Um nó Cassandra).
 
-**⏱ 1:30–2:30 · Paulo.** [CLIQUE 1] No relacional, o modelo nasce das entidades. O banco garante integridade e o planejador escolhe, a cada consulta, como usar os índices B-tree. Por isso aceita perguntas que ninguém previu. 
+## 3 · Cassandra × PostgreSQL
 
-[CLIQUE 2] No wide-column, o modelo nasce das consultas. A chave de partição vira um token (hash) que decide em qual nó a partição mora; dentro dela, as linhas ficam ordenadas pelas colunas de clustering. Outra pergunta exige outra tabela: desnormalização. 
+**⏱ 2:10–3:20 · Pedro.** [Animação] Os mesmos oito eventos, de três dispositivos (A, B e C), entram nos dois bancos. No PostgreSQL, a tabela guarda cada evento uma vez, na ordem de chegada; o índice B-tree por dispositivo aponta para linhas espalhadas na tabela. No Cassandra, cada dispositivo é uma partição, e dentro dela os eventos já ficam ordenados do mais recente para o mais antigo. 
 
-[CLIQUE 3] Vantagens e limitações de cada um. [CLIQUE 4] Ressalva honesta: o Cassandra foi desenhado para um anel de nós, sem mestre, com consistência ajustável (ONE, QUORUM, LWT via Paxos). Medimos um nó só, com RF 1; nada aqui fala de cluster. 
+A consulta "device = B": o PostgreSQL desce a árvore até a folha B e segue os ponteiros; o Cassandra lê uma única partição contígua. Para responder outra pergunta, por IP por exemplo, o Cassandra precisa de outra tabela com outra chave: os dados se repetem por consulta. 
 
-Se perguntarem sobre a pesquisa: modelo de dados do Bigtable (2006), distribuição do Dynamo (2007), criado no Facebook, Apache License 2.0. Casos públicos: Apple, Netflix, Uber; o Discord migrou para ScyllaDB. 
+O quadro resume as diferenças. Relacional: esquema normalizado, SQL ad hoc com JOIN e agregação, ACID, escrita com WAL e fsync no commit, escala vertical. Wide-column: uma tabela por consulta, acesso pela chave de partição, escrita LSM, escala horizontal sem mestre, consistência ajustável e LWT só dentro de uma partição. 
 
-Fontes: docs/entregas/10-11-pesquisa-cassandra.md · docs/entregas/17-11-vantagens-problema-modelagem.md · docs/architecture.md (Um nó Cassandra)
+Fontes: docs/entregas/17-11-vantagens-problema-modelagem.md · docs/data-model.md.
 
-## 4 · O mesmo evento vira estruturas diferentes.
+## 4 · Modelagem dos bancos
 
-**⏱ 2:30–3:30 · Paulo.** [Auto-Animate: os nomes dos dois bancos descem para o topo das colunas.] À esquerda, o contrato do evento: campos brancos são identidade e roteamento, imutáveis; os âmbar são conteúdo, alterado só com revisão esperada. 
+**⏱ 3:20–4:30 · Paulo.** [Animação] Um evento lógico tem dez campos (UUID v4, instante UTC em milissegundos, dispositivo, IP, categoria, severidade, resultado, mensagem e metadados). No PostgreSQL ele vira uma linha em events, a reserva do UUID em event_registry e o dispositivo em devices. Quatro índices B-tree atendem as consultas: dispositivo + tempo, IP + tempo, alertas por severidade (índice parcial) e o índice de cobertura (occurred_at) INCLUDE (category, severity), usado pelo painel. 
 
-[CLIQUE 1] PostgreSQL: o evento existe uma vez; `event_registry` reserva o UUID para sempre, inclusive após DELETE. Quatro índices, um por padrão de acesso, e um de cobertura para o painel: ele contém categoria e severidade, então a agregação lê só o índice. 
+No Cassandra, o mesmo evento vai para a tabela canônica events_by_id, que guarda conteúdo, revisão e estado do ciclo de vida, e para três projeções com só as chaves: events_by_device_day, events_by_ip_day e alerts_by_severity_day, esta última só para alertas. A partition key é (chave, dia), e a clustering key ordena por occurred_at DESC e event_id DESC. A tabela event_counts_by_day recebe +1 no contador da célula (dia, hora, categoria, severidade). 
 
-[CLIQUE 2] Cassandra: uma tabela canônica por UUID e uma tabela por pergunta. K é a chave de partição; C, as de clustering, na ordem da resposta. A tabela de contadores é a resposta do painel escrita pronta. 
+Por que as projeções guardam só chaves: um UPDATE de conteúdo mexe só na tabela canônica, sem reescrever três cópias. O custo é uma leitura extra por resultado, que aparece no E2. Com 5 M de eventos, o Cassandra tem 15.410.557 linhas vivas, contra 5 M no PostgreSQL. 
 
-[CLIQUE 3] Decisão central: projeções guardam só chaves imutáveis. Se copiássemos o conteúdo, cada UPDATE viraria 3 ou 4 escritas e poderia divergir. O preço: uma leitura extra por resultado, que aparece no slide de busca. 3N + A: canônico, dispositivo, IP e A alertas. 
+Fontes: database/postgresql/001–002 · database/cassandra/001–003 · docs/data-model.md.
 
-Perguntas prováveis: "Por que UUID v4?" O desempate (occurred_at, event_id) funciona nos dois bancos e o cliente pode repetir um CREATE. "Por que outcome não é dimensão do contador?" É mutável; um PUT teria de mover a contagem. 
+## 5 · Arquitetura do CyberGuard
 
-Fontes: database/postgresql/001–002 · database/cassandra/001–003 · **K** partition key · **C** clustering key · docs/data-model.md
+**⏱ 4:30–5:30 · Pedro.** Monólito modular em Rust (Axum + Tokio), com adaptadores SQLx para o PostgreSQL e o driver Scylla para o Cassandra. A rota /api/{source}/… escolhe o banco; o CRUD e as consultas têm o mesmo contrato nos dois. 
 
-## 5 · Da geração à tela: cada peça tem uma única responsabilidade.
+[Animação, fase 1] Carga: o gerador Python produz os eventos de forma determinística, em chunks de 1.000. O carregador load_bulk.py roda um processo por banco e faz POST pela API real, então o PostgreSQL usa a mesma transação e o Cassandra o mesmo fluxo pending → projeções → active da aplicação. Não existe escrita dupla automática: são duas cargas independentes, com checkpoint por chunk. 
 
-**⏱ 3:30–4:30 · Pedro.** Construa o diagrama clique a clique. 
+[Animação, fase 2] Consulta: o dashboard Svelte chama a API pelo proxy do Vite, escolhendo a fonte; a API consulta só aquele banco e devolve JSON, com o tempo do banco no cabeçalho Server-Timing. 
 
-[CLIQUE 1] Python gera a massa de forma determinística, carrega pela API (sem atalho no banco), valida e roda os benchmarks; o executor experimental fica fora da API para não misturar medição com consulta de negócio. 
+CRUD: CREATE responde 201 (novo), 200 (repetição idêntica) ou 409 (conflito); READ, 200, 404 ou 503 se o evento ainda está pending; UPDATE e DELETE exigem a revisão esperada; um UUID excluído nunca é reutilizado. 
 
-[CLIQUE 2] A API em Rust (Axum + Tokio) é um monólito modular: domain valida antes de qualquer I/O, analytics define o mesmo contrato para os dois bancos, storage tem um adaptador por banco. O cabeçalho Server-Timing devolve o tempo do adaptador: nossa segunda régua. 
+Fontes: docs/architecture.md · backend/src/{api,domain,analytics,storage} · scripts/loading/load_bulk.py · docs/bulk-load.md.
 
-[CLIQUE 3] No PostgreSQL, toda escrita é uma transação. No Cassandra, o ciclo de vida usa LWT e logged batch: pending reserva o UUID, as projeções são gravadas, active torna visível; DELETE passa por deleting e deleted. Logged batch garante aplicação, mas não isola leituras como transação SQL; por isso pending fica invisível e o READ responde 503. 
+## 6 · Geração e massa de dados
 
-[CLIQUE 4] O dashboard consulta a mesma API; o navegador nunca recebe credenciais. [CLIQUE 5] CRUD idêntico nos dois bancos, com revisão esperada e UUID reservado após o DELETE. Cada requisição escolhe um banco; não há escrita dupla nem transação entre bancos. 
+**⏱ 5:30–6:20 · Paulo.** [Animação] A massa é reprodutível: event(i) é função da seed 20261109 e do índice i, gerada em streaming em chunks de 1.000, cada um com SHA-256 no manifesto. Por isso 5 M contém exatamente os eventos de 1 M. O mundo sintético cobre 28 dias UTC, 393 dispositivos, 9.908 IPs e 20 campanhas de ataque. 
 
-Fontes: docs/architecture.md · backend/src/{api,domain,analytics,storage} · README.md (API) · scripts/validation/test_integration.py
+A barra cresce de 1 a 5 M nos dois bancos e para em cada marco: em cada um, o validador conferiu 22 de 22 itens, comparando o conteúdo integral exportado dos dois bancos, as projeções, as partições e a API. Resultado: 5.000.024 eventos em cada banco (5 M + 24 da amostra) e o rollup do Cassandra igual, célula a célula, à agregação do PostgreSQL (10.101 células). 
 
-## 6 · Reprodutível antes de ser grande.
+Disco em 5 M, Windows: PostgreSQL 4,06 GB e keyspace do Cassandra 1,65 GB. As fronteiras de medição são diferentes (banco inteiro × keyspace), então não usamos isso como comparação de eficiência. 
 
-**⏱ 4:30–5:20 · Pedro.** O ponto não é o tamanho, é poder reproduzir: qualquer volume é refeito byte a byte a partir da seed; o repositório guarda só o manifesto com hashes por bloco. UUID v4 derivado de SHA-256 em modo contador. Ruído de fundo com perfil horário e de dia útil, popularidade Zipf, e campanhas (força bruta, varredura, credential stuffing, exfiltração, beaconing) que geram os picos do painel. Só faixas de IP privadas e de documentação; nenhum dado pessoal. 
+A tentativa de 20 M no Arch ficou incompleta (checkpoint de 17.409.000 no PostgreSQL e 20.000.000 no Cassandra), sem validação conjunta e sem benchmark: não entra na comparação. 
 
-[CLIQUE 1] Marcos validados: 1, 2, 3, 4 e 5 milhões nos dois bancos, cada um com 22 de 22 verificações (conteúdo, chaves de cada projeção, duplicação, estados). [CLIQUE 2] A tentativa de 20 milhões no Arch ficou incompleta: o PostgreSQL parou num checkpoint de 17.409.000, o Cassandra registrou 20.000.000; sem validação conjunta nem benchmark. Não é volume comparativo. 
+Fontes: data/bulk/cyberguard-bulk-v1.manifest-5000000.json · data/bulk/reports/validate-*, rollup-check-*, load-*-20000000-* · docs/bulk-load.md.
 
-[CLIQUE 3] O que vale: 5.000.024 eventos em cada banco, 22/22 e 10.101 células do contador iguais, célula a célula, à agregação independente do PostgreSQL. Armazenamento: os números estão aqui como documentação; SSTables comprimidas medidas com du contra o tamanho do banco PostgreSQL com cinco índices. Partições: a maior tem cerca de 59 mil linhas, abaixo do limiar de revisão; por isso não criamos buckets horários. 
+## 7 · Processamento das consultas
 
-Fontes: data/bulk/cyberguard-bulk-v1.manifest-5000000.json · data/bulk/reports/validate-*, rollup-check-*, load-*-20000000-* · docs/bulk-load.md
+**⏱ 6:20–7:20 · Pedro.** [Animação, PostgreSQL] O planejador usa events_device_time_idx: desce da raiz até a folha do dispositivo e percorre as folhas encadeadas em ordem decrescente de tempo até 101 entradas (100 da página + 1 para saber se há próxima). As linhas completas vêm na mesma consulta. No banco: 1,64 ms. 
 
-## 7 · Encontrar rapidamente não significa responder rapidamente.
+[Animação, Cassandra] A API lê as partições (device_id, dia), do dia mais recente para trás, até sete dias. A projeção devolve só (occurred_at, event_id), já ordenados. Para cada candidato, a API faz uma leitura em events_by_id, até 32 em paralelo, e filtra só os eventos active. São 1 + até 101 leituras. No banco: 5,90 ms. 
 
-**⏱ 5:20–6:20 · Paulo.** A mesma consulta Q1 nos dois bancos: os eventos de um sensor, do mais recente ao mais antigo, página de 100. 
+Localizar é barato nos dois. A diferença está em responder: o PostgreSQL entrega a página em uma consulta; o Cassandra paga uma leitura canônica por resultado, consequência de as projeções guardarem só chaves. Mediana HTTP: 3,74 ms × 8,73 ms, PostgreSQL 2,33× mais rápido. 
 
-[CLIQUES 1–3] PostgreSQL: o índice tem a mesma ordem da consulta (dispositivo, tempo desc, id desc). O planejador desce a árvore, percorre o intervalo já ordenado e para no LIMIT (página + 1 para o cursor). As linhas completas saem numa consulta. 
+Fontes: campanha Windows 5 M (20261124T095108Z-main), q1_device_hot_page, 30 medições · docs/query-patterns.md · backend/src/storage/cassandra.rs.
 
-[CLIQUES 4–7] Cassandra: localizar é barato, a partição já está ordenada. Mas a projeção guarda só chaves: para cada candidato, uma leitura em events_by_id, 32 em paralelo, e depois o filtro de estado. É o preço da decisão de modelagem do slide 4. 
+## 8 · Pré-agregação de dados
 
-[CLIQUE 8] Por isso o PostgreSQL venceu as buscas individuais e paginadas. Histórico: na primeira versão essas leituras eram sequenciais (N+1); com concorrência 32, as páginas caíram de 26–43 ms para 7–11 ms em 1 M, e o PostgreSQL continuou na frente. Desnormalizar o conteúdo nas projeções eliminaria a leitura extra, mas amplificaria cada UPDATE. 
+**⏱ 7:20–8:00 · Paulo.** [Animação, PostgreSQL] O painel conta eventos por hora, categoria e severidade em sete dias. Na massa de 5 M, a janela tem 1.224.610 eventos: o PostgreSQL lê uma entrada do índice de cobertura por evento e agrupa no momento da leitura. No banco: 450,0 ms. 
 
-Fontes: Campanha Windows, 5 M, q1_device_hot_page (30 medições, Server-Timing e HTTP) · docs/query-patterns.md · backend/src/storage/cassandra.rs
+[Animação, Cassandra] Na escrita, cada evento ativado soma +1 no contador da sua célula (dia, hora, categoria, severidade). Na leitura, o painel só busca os contadores prontos: no máximo 7 partições × 24 horas × 15 combinações = 2.520 células, qualquer que seja o volume. No banco: 4,44 ms. 
 
-## 8 · E se parte da resposta já estivesse calculada?
+A barra de baixo está em escala linear: cerca de 486 vezes menos itens processados por consulta. O custo foi transferido para a escrita, e o contador precisa de proteção contra falhas, assunto do slide 13. 
 
-**⏱ 6:20–7:10 · Paulo.** O coração do trabalho. [CLIQUE 1] O que o PostgreSQL percorre: cada quadradinho são cerca de 486 entradas de índice; mais de 1,2 milhão para uma semana. Mesmo lendo só o índice de cobertura (index-only scan), o trabalho cresce com os eventos. O SQL usa `date_bin('1 hour', …)`, a mais rápida de três expressões testadas com EXPLAIN ANALYZE. 
+Fontes: campanha Windows 5 M, overview_7d (Server-Timing, mediana de 30) · events_time_cover_idx × event_counts_by_day · docs/query-patterns.md.
 
-[CLIQUE 2] O Cassandra: sete partições, uma por dia, cada uma com no máximo 24 horas × 15 combinações de categoria e severidade: até 2.520 contadores, que não crescem com a base. Cada escrita ativa soma +1 (`UPDATE … SET events = events + 1`) e a exclusão subtrai 1. 
+## 9 · Metodologia e métricas
 
-[CLIQUE 3] Centenas de milissegundos contra poucos milissegundos. Ressalva obrigatória: os dois não fazem o mesmo trabalho. Medimos o benefício de pré-agregar na escrita, não um motor mais rápido. 
+**⏱ 8:00–8:40 · Pedro.** [Animação] O protocolo de cada operação: 30 passadas de pré-aquecimento descartadas (JVM e caches), 5 aquecimentos descartados, 30 medições em pares intercalados, alternando a ordem PG→CS e CS→PG, e verificação de equivalência: o JSON canônico das duas respostas precisa ter o mesmo hash em todos os pares. Só então os resultados entram: mediana, p25–p75 e p95. 
 
-Fontes: Campanha Windows, 5 M, overview_7d (Server-Timing, mediana de 30) · events_time_cover_idx × event_counts_by_day · docs/query-patterns.md
+Métricas: latência HTTP é o que o cliente percebe (API, banco e serialização); DB Time vem do Server-Timing e isola o acesso ao banco; a mediana resiste a picos de GC e autovacuum, e a faixa interquartil mostra se a diferença é robusta; throughput é medido nas escritas com 8 clientes; speedup é a razão entre medianas, sempre dentro do mesmo ambiente. 
 
-## 9 · Medir também é uma decisão de projeto.
+Condições: cache quente (declarado como limitação), API em build release, benchmarks só via benchmarks/run_benchmarks.py, dois ambientes separados (Windows e Arch) que não se misturam. 
 
-**⏱ 7:10–8:00 · Pedro.** [CLIQUE 1] O Cassandra roda na JVM e leva centenas de operações para estabilizar: 30 passadas descartadas e 5 aquecimentos antes de medir. [CLIQUE 2] 30 medições por operação e banco (o mínimo exigido é 10), em pares alternados: se a máquina esquentar, os dois lados sofrem igual. [CLIQUE 3] Uma operação só conta se os dois bancos devolverem o mesmo hash de JSON em todos os pares; aconteceu em todas. 
+Fontes: docs/benchmark-methodology.md · benchmarks/run_benchmarks.py · benchmarks/run_scale_point.py.
 
-[CLIQUE 4] Duas réguas: a latência HTTP é a experiência; o DB Time (Server-Timing) isola o banco. O controle E5 usa uma terceira, psql \timing. [CLIQUE 5] Mediana porque 30 amostras de latência têm cauda longa; IQR como critério de robustez; throughput para concorrência; speedup porque valores absolutos variam 10–35% entre execuções e a razão não. 
+## 10 · Benchmarks de leitura — E1–E3
 
-Antes de cada volume: validação integral, conferência do rollup, VACUUM (ANALYZE) e zero compactações pendentes. Cache quente em todas as medições (acertos registrados); cache frio exigiria um procedimento destrutivo na VM. Duas campanhas, nunca misturadas: Windows (23–24/11, Docker Desktop, na bateria) e Arch Linux (01/12). 
+**⏱ 8:40–9:30 · Pedro.** [Animação] Seis operações de leitura por chave: READ por UUID (E1), Q1 por dispositivo em três variações (E2), Q2 por IP e Q3 por severidade (E3). Em todas, o PostgreSQL teve a menor mediana: de 1,29× a 2,58×. Em cinco delas as faixas p25–p75 não se sobrepõem; no READ por UUID se sobrepõem, então essa diferença não é robusta. 
 
-Fontes: docs/benchmark-methodology.md (Protocolo; Estabilidade entre execuções) · benchmarks/run_benchmarks.py · benchmarks/run_scale_point.py
+Leitura: a vantagem é estrutural, não de configuração. A B-tree devolve a página completa numa consulta; o Cassandra faz uma leitura canônica por resultado. A maior razão está em 10 páginas (2,58×), em que as leituras extras se acumulam. 
 
-## 10 · Na busca por chave e nas páginas, o PostgreSQL venceu todas.
+No Arch Linux, campanha separada com a mesma massa validada e o mesmo protocolo: mesmo vencedor nas 6, de 1,18× a 2,42×. Hipótese H1 (busca por chave favorece o relacional) sustentada. 
 
-**⏱ 8:00–8:50 · Pedro.** Começamos pelo caso favorável ao relacional, para mostrar que não escondemos resultado. Seis operações: READ por UUID, Q1 com uma e com dez páginas, Q1 de dispositivo pouco ativo, Q2 e Q3. 
+Fontes: 20261124T095108Z-main (Windows) · 20261201T213602Z-main (Arch) · resposta idêntica em todos os pares.
 
-O PostgreSQL venceu todas, de 1,3 a 2,6 vezes. No READ por UUID, a diferença existe na mediana, mas os intervalos interquartis se sobrepõem: marcamos com asterisco e não chamamos de robusta. 
+## 11 · Benchmarks de agregação — E4
 
-[CLIQUE] No Arch Linux, ambiente diferente, o vencedor foi o mesmo nas seis. H1 sustentada. Transição: "E agora o painel, onde a hipótese era o contrário." 
+**⏱ 9:30–10:20 · Paulo.** [Animação] O painel de 7 dias em 1, 2 e 5 M de eventos. O PostgreSQL cresce com a massa, de 90,78 para 452,6 ms, porque a janela tem mais eventos para agrupar (244.881, 489.346 e 1.224.610). O Cassandra fica praticamente plano, perto de 8 ms, porque lê no máximo 2.520 contadores. A razão cresce: 14,8×, 21,9× e 53,83×. 
 
-Fontes: 20261124T095108Z-main · mediana HTTP de 30 · * READ por UUID: intervalos interquartis se sobrepõem (diferença não robusta) · resposta idêntica em todas
+Windows, 5 M: 452,6 ms × 8,41 ms = 53,83×; uma réplica no mesmo volume deu 52,05×. Arch Linux, ambiente separado, mesma massa e mesmo protocolo: 396,1 ms × 3,49 ms = 113,54×. Os dois números não se combinam: hardware, sistema e virtualização diferentes; comparamos os bancos só dentro de cada ambiente. 
 
-## 11 · A vantagem do painel cresce com a massa, porque só um lado agrega.
+O que este resultado mede: pré-agregação na escrita contra agregação na leitura, num nó. O PostgreSQL recebeu índice de cobertura, estatísticas atualizadas e o SQL mais rápido testado. Hipótese H2 sustentada. Outras janelas, para perguntas: 1 dia (22,27× Windows) e 7 dias só alertas (31,25×). 
 
-**⏱ 8:50–9:50 · Pedro.** Eixo horizontal: tamanho da base; abaixo de cada marco, quantos eventos caem na semana do painel. 
+Fontes: 20261123T193439Z-main (1 M) · 20261123T201831Z-main (2 M) · 20261124T095108Z-main (5 M) · réplica 20261124T095430Z-main · Arch 20261201T213602Z-main.
 
-[CLIQUE 1] Cassandra praticamente plano: lê os mesmos até 2.520 contadores em 1, 2 ou 5 milhões. [CLIQUE 2] PostgreSQL cresce com a massa, porque agrega cada evento da janela. [CLIQUE 3] Razões: 14,8× em 1 M, 21,9× em 2 M. No banco: de 88 para 450 ms no PostgreSQL; de 3,1 para 4,4 ms no Cassandra. 
+## 12 · Escrita e durabilidade — E5 e E6
 
-[CLIQUE 4] [PAUSA] Em 5 milhões, Windows: 53,83×. Uma réplica no mesmo volume deu 52,05×. [CLIQUE 5] Na campanha Arch Linux, outro hardware e sem a VM do Docker Desktop: 113,54× no mesmo painel (1 dia: 35,55×; só alertas: 68,65×). Não explicamos a diferença entre 53 e 113: os ambientes diferem em hardware, sistema e virtualização; qualquer causa seria hipótese. 
+**⏱ 10:20–11:10 · Paulo.** [Animação, E5] Controle: e se o PostgreSQL também pré-agregasse? Agregando na leitura, 420,2 ms; com uma view materializada, a leitura cai para 1,25 ms, mas cada REFRESH completo custa 1.692 ms, e a view fica defasada entre refreshes. O rollup do Cassandra lê em 4,44 ms e é atualizado a cada escrita. Atenção à fronteira: o PostgreSQL foi medido via psql e o Cassandra via Server-Timing; compare ordens de grandeza, não décimos. 
 
-[CLIQUE 6] A ressalva, com a mesma ênfase: isso mede a pré-agregação num nó, não todas as consultas nem um cluster. Entre 1 M e 5 M, só a agregação do PostgreSQL saiu da faixa de ruído (±40% entre execuções); as buscas por chave ficaram estáveis nos dois bancos. 
+[Animação, E6] Escritas com 8 clientes: CREATE, UPDATE e DELETE. Na configuração padrão de cada banco, o Cassandra foi mais rápido nas três, porque confirma após o commit log, que vai ao disco a cada 10 s, enquanto o PostgreSQL faz fsync a cada commit. Igualando a política, com o PostgreSQL também confirmando antes do fsync (synchronous_commit = off), o PostgreSQL vence as três. A diferença na escrita é de durabilidade, não do motor. 
 
-Fontes: 20261123T193439Z-main (1 M) · 20261123T201831Z-main (2 M) · 20261124T095108Z-main (5 M) · réplica 20261124T095430Z-main · Arch 20261201T213602Z-main
+No Arch, o padrão foi misto e, antes do fsync, o PostgreSQL venceu as três. Hipótese H3 (escrita depende da política de durabilidade) sustentada. Throughput em operações por segundo aparece ao lado de cada mediana. 
 
-## 12 · Pré-agregar tem preço. Na escrita, pesa a durabilidade.
+Fontes: 20261124T095108Z-main (pg_control; E6 padrão) · 20261124T095354Z-durability · Arch 20261201T213602Z-main e -213757Z-durability · 10 rodadas × 100 eventos.
 
-**⏱ 9:50–10:50 · Paulo.** E5 impede a conclusão errada: o PostgreSQL perde porque é lento, ou porque comparamos agregação com pré-agregação? [CLIQUE 1] Com uma view materializada das mesmas células, ele lê o painel em pouco mais de 1 ms. Mas cada REFRESH recalcula tudo e cresceu com a tabela (360 → 640 → 1.692 ms em 1, 2 e 5 M), e entre refreshes o painel fica defasado. Cuidado: o E5 é medido com psql, sem driver nem HTTP; não compare 1,25 com 4,44 como se fossem a mesma régua. 
+## 13 · Consistência e integridade
 
-E6: oito clientes criam, atualizam e excluem cem eventos novos por rodada; ao final, o painel daquela janela volta a zero nos dois bancos. [Primeiro grupo] Na configuração padrão, o Cassandra é mais rápido nas três operações. Mas o PostgreSQL confirma depois do fsync do WAL e o Cassandra antes do fsync periódico do commitlog. [CLIQUE 2] Igualando a política (PG synchronous_commit=off), o PostgreSQL vence as três. As janelas de perda continuam diferentes: cerca de 0,6 s no PG contra até 10 s no CS. 
+**⏱ 11:10–12:00 · Pedro.** [Animação, versão histórica] O CREATE no Cassandra: LWT reserva o UUID como pending, um logged batch grava as projeções e outra LWT ativa o evento. Só depois vem o +1 no contador. Se a API cair entre a ativação e o incremento, o evento existe, mas o painel fica com um a menos, sem erro: contadores não são idempotentes e não podem ser repetidos com segurança. Isso aconteceu nas cargas: 4 eventos em 3 M, 2 em 4 M (Windows) e 35 em 5 M (Arch), todos corrigidos pela reconciliação antes de medir. 
 
-[CLIQUE 3] No Arch, mesmo no padrão, o PostgreSQL venceu CREATE e DELETE. Conclusão: na escrita, a durabilidade pesa mais que o modelo; o CREATE do Cassandra ainda paga duas LWT, um batch e o contador. Throughput (ops/s) na coluna da direita. 
+[Animação, versão final] O schema 003 grava antes uma intenção durável por dia e UUID (rollup_pending_by_day). A LWT vencedora conta uma única vez, sem retry, e só remove a intenção depois de confirmar o +1. Se cair no meio, a intenção fica como evidência; o painel daquele dia responde 503 rollup_pending, ou seja, falha fechada, até a reconciliação (reconcile_rollup.py --apply, com a API ociosa) recalcular e limpar. 
 
-Fontes: 20261124T095108Z-main (pg_control; E6 padrão) · 20261124T095354Z-durability (PG synchronous_commit=off) · Arch 20261201T213602Z-main e -213757Z-durability · 10 rodadas × 100 eventos
+Trade-off: o CREATE passa de 2 para 4 operações condicionais (Paxos) e o painel faz uma leitura extra por dia. Importante: todos os benchmarks apresentados mediram a versão histórica, anterior ao schema 003; não há resultado versionado do ensaio da versão final, por isso aparece como não verificado. 
 
-## 13 · Uma resposta rápida também precisa estar certa.
+Fontes: docs/consistency.md (Rollup do painel; Proteção após falhas) · data/bulk/reports/rollup-reconcile-* · database/cassandra/003_rollup_guard.cql · scripts/validation/test_recovery.py.
 
-**⏱ 10:50–12:00 · Paulo.** Não é uma lista de bugs: é a consequência direta da decisão que nos deu o 53×. Linha de cima: o CREATE histórico ativa o evento por LWT e só depois incrementa o contador. 
+## 14 · Demonstração prática
 
-[CLIQUE 1] Se a API cair entre esses passos, o evento existe e o painel fica com um a menos. Contador não é idempotente: repetir poderia contar duas vezes. [CLIQUE 2] Não é teórico: as conferências acharam o contador abaixo da verdade em 3 M, 4 M e no Arch em 5 M (35 eventos em 32 células). Tudo foi reconciliado antes de qualquer medição, por isso os benchmarks valem. 
+**⏱ 12:00–16:00 · Pedro e Paulo.** Troque para o navegador com o dashboard (os itens da lista são links). Se a demonstração falhar, a captura do slide serve de apoio, e ela é anterior: massa de 2 M, 23/11; os números dela não são os de 5 M. 
 
-[CLIQUE 3] A versão final grava antes uma intenção durável por dia e UUID, ativa, incrementa sem retry automático e só apaga a intenção depois do +1 confirmado. Se sobrar intenção, o painel daquele dia responde 503 em vez de um número possivelmente errado: troca disponibilidade por exatidão. A reconciliação, com a API ociosa, recalcula as células e remove as intenções. test_recovery.py injeta uma intenção sintética e confirma o 503. 
+1. Visão geral: escolha o período e os filtros (dias, categoria, severidade); mostre indicadores, série horária e volume diário. 2. Alterne PostgreSQL ⇄ Cassandra: os totais são os mesmos, o tempo de resposta muda (o card mostra o tempo no banco e o HTTP). 3. Investigação: Q1 por dispositivo, Q2 por IP e Q3 por severidade, com cursor de página e READ por UUID. 4. Comparação ao vivo: o painel agregado executado N vezes nos dois bancos, com medianas. 5. Benchmarks: escala 1 → 5 M e as campanhas Windows e Arch separadas. 
 
-[CLIQUE 4] O preço: o dobro de operações condicionais no CREATE e uma leitura extra por dia no painel. E a honestidade metodológica: todos os números mostrados mediram a versão histórica (commits anteriores ao schema 003). O ensaio reduzido da versão final não tem resultado versionado no repositório, então aparece como não verificado. Não é transação distribuída: é detecção durável mais bloqueio do resultado suspeito. 
+Se a API cair durante a demo, o dashboard mostra o estado de erro; diga isso e use a captura. Não invente números ao vivo. 
 
-Fontes: docs/consistency.md (Rollup do painel; Proteção após falhas) · data/bulk/reports/rollup-reconcile-* · database/cassandra/003_rollup_guard.cql · scripts/validation/test_recovery.py
+Fontes: frontend/ · docs/apresentacao/roteiro-demo.md · captura src/assets/capturas/visao-geral-2m.png (23/11, 2 M).
 
-## 14 · Agora, o sistema real.
+## 15 · Conclusão
 
-**⏱ 12:00–16:00 · Paulo apresenta, Pedro conduz o computador.** Antes da aula: ligar na tomada, subir bancos e API, aquecer (painel duas vezes na Comparação e Q1 uma vez). Na primeira consulta fria do painel no PostgreSQL em 5 M, repita uma vez se passar do prazo. Roteiro completo: docs/apresentacao/roteiro-demo.md. 
+**⏱ 16:00–20:00 · Pedro e Paulo.** [Animação] Cada barra mostra quem foi mais rápido e por quanto (razão entre medianas, escala logarítmica). PostgreSQL: buscas por chave e páginas (1,29× a 2,58×) e escritas quando os dois confirmam antes do fsync. Cassandra: painel pré-agregado (53,83× no Windows e 113,54× no Arch, ambientes separados) e escritas na configuração padrão de cada banco. 
 
-[01] Visão geral (Cassandra), semana 26/10–01/11: totais e o pico de 27/10 às 09h (campanha de varredura). Filtro Alerta + severidade 5; volte para Todas. [02] Troque para PostgreSQL: números idênticos, tempo maior no painel. [03] Investigação Q2 com 2001:db8:bad:4::6: página, Próxima (cursor), READ de um evento; troque a fonte. [04] Comparação · Painel agregado (requisito R14, nunca cortar): 10 repetições, selo de resultado idêntico, Cassandra mais rápido; depois Q1, PostgreSQL vence. [05] Benchmarks: comparação entre volumes, Windows e Arch separados. 
+Modelagem: a vantagem do E4 vem da decisão de pré-agregar na escrita, não do motor isolado; a do E1–E3 vem da B-tree entregar a página completa. Durabilidade e consistência: a escrita padrão mais rápida do Cassandra usa outra política de durabilidade, e o contador correto exigiu intenção durável, com 2 LWT a mais no CREATE. 
 
-Se a demonstração falhar: use a imagem ao lado e diga que é uma captura de 23/11 com 2 M, não a tela ao vivo nem a massa de 5 M; os resultados medidos estão nos slides 10–12.
+Limitações: um nó Cassandra, sem cluster; recursos de memória diferentes para cada contêiner; cache quente; massa sintética com janela fixa; réguas de medição distintas (HTTP, Server-Timing com drivers diferentes, psql no E5); benchmarks da versão histórica; 20 M incompleto fora da comparação. 
 
-## 15 · Os mesmos dados. Duas arquiteturas. Respostas diferentes, porque as perguntas são diferentes.
+Encerramento: escolha pelo padrão de acesso, pela consistência exigida e pelo crescimento esperado. Abra para perguntas; respostas preparadas em APOIO.md e a versão técnica completa em referencia-57/. 
 
-**⏱ 16:00–20:00 · Pedro e Paulo.** O título da abertura volta, completo. Retome a pergunta do início com o mesmo fluxo de eventos, agora anotado. 
-
-Pedro: o PostgreSQL foi superior nas buscas por chave e páginas ordenadas (1,29× a 2,58× na Windows, 5 M), nas escritas quando os dois confirmam antes do fsync, e oferece agregado sempre exato, SQL ad hoc e transações. Custo: a agregação na leitura cresce com a massa; a view materializada exige REFRESH completo. 
-
-Paulo: o Cassandra foi superior no painel pré-agregado, 53,83× (Windows) e 113,54× (Arch) em 5 M, com leitura que não cresce com a massa, e nas escritas da configuração padrão da Windows, com durabilidade diferente. Distribuição e alta disponibilidade são características da arquitetura, não medidas aqui. Custo: uma tabela por pergunta, 3N + A linhas, leitura canônica por resultado e contadores que exigem proteção. 
-
-[CLIQUE 1] Limitações, só os títulos: um nó; memória 5 GiB × 2 GiB e tudo na mesma máquina (Windows na bateria); cache quente; massa sintética com janela fixa; db_ms com drivers diferentes e E5 via psql; campanhas anteriores à intenção durável, e 20 M incompleto fora da comparação. 
-
-Frase final: "Não medimos qual banco é melhor. Medimos o preço de cada resposta. Escolha pelo padrão de acesso, pela consistência exigida e pelo crescimento, não por 'NoSQL é mais rápido'." Abra para perguntas; respostas preparadas em APOIO.md e a versão técnica completa em referencia-57/. 
-
-Fontes: Síntese dos slides 10–13 · H1, H2 e H3 sustentadas nos dois ambientes (H3 com escrita dependente do ambiente) · docs/benchmark-methodology.md (Limitações)
+Fontes: síntese dos slides 10–13 · docs/benchmark-methodology.md (Limitações).
 

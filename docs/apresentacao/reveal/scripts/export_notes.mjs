@@ -46,7 +46,8 @@ const slides = await page.evaluate(() => {
 await browser.close()
 let out = `# CyberGuard · Roteiro dos apresentadores\n\n`
 out += `> Gerado de \`index.html\` por \`npm run notes\`. Não edite à mão: edite as notas e regenere.\n`
-out += `> Numeração = número do slide na tela (horizontal.vertical). Slides verticais (↓) são aprofundamentos opcionais.\n\n`
+out += `> 15 slides, sem verticais. Cada slide tem uma animação de 3–6 s que começa sozinha ao entrar e para no estado final;\n`
+out += `> [Animação] marca o trecho a narrar enquanto ela roda. A tecla R repete a animação; não há avanço automático.\n\n`
 for (const s of slides) {
   out += `## ${s.h}${s.vertical ? '.' + s.v : ''} · ${s.title || s.kicker}${s.vertical ? ' ↓' : ''}\n\n`
   if (s.kicker && s.title) out += `*${s.kicker}*\n\n`

@@ -8,18 +8,25 @@ detalhados (tabelas completas, esquemas, código) estão na versão técnica de 
 
 | Critério (peso) | Slides da versão oral | Evidência no repositório |
 | --- | --- | --- |
-| Pesquisa (1,0) | 3 | docs/entregas/10-11-pesquisa-cassandra.md |
+| Pesquisa (1,0) | 2, 3 | docs/entregas/10-11-pesquisa-cassandra.md |
 | Comparação técnica (1,5) | 3, 4, 7, 8, 13, 15 | docs/entregas/17-11-vantagens-problema-modelagem.md · docs/consistency.md |
 | Modelagem, implementação e CRUD (1,0) | 4, 5 | database/ · backend/ · scripts/validation/test_integration.py |
 | Massa, carga e documentação (1,0) | 6 | data/bulk/ · docs/bulk-load.md · docs/entregas/19-11-massa-carga-dados.md |
 | Experimentos e vantagem NoSQL (2,0) | 9, 10, 11, 12 | benchmarks/results/ · docs/benchmark-methodology.md |
 | Dashboard real, filtros e tempos (2,5) | 14 (ao vivo) | frontend/ · docs/apresentacao/roteiro-demo.md |
-| Apresentação e justificativa (1,0) | 1, 2, 15 | este diretório |
+| Apresentação e justificativa (1,0) | 1, 15 | este diretório |
 
 Requisitos R01–R15 em docs/requirements.md. R06: mínimo de 1 M atendido com 5 M validados.
 R09: 30 medições por operação (mínimo 10). R14: comparação ao vivo do painel agregado (slide 14, item 04).
 
 ## Perguntas prováveis
+
+**O anel de seis nós do slide 2 é o ambiente medido?** Não. É a arquitetura conceitual do Cassandra
+(RF = 3), rotulada como tal no slide. O laboratório tem um único nó, com RF = 1: não medimos replicação,
+escalabilidade horizontal nem tolerância a falhas.
+
+**Os números que aparecem contando nas animações são medidos?** Só o valor final. A contagem parte de 0
+(ou de 1×) e para no valor de `resultados.json`; o PDF mostra apenas esses valores finais.
 
 **O 53,83× não é injusto com o PostgreSQL?** Mede pré-agregação contra agregação na leitura, a modelagem
 idiomática de cada um. O PostgreSQL recebeu índice de cobertura, estatísticas atualizadas e o SQL mais
@@ -62,5 +69,5 @@ execuções (até ±40%, medido com a réplica de 2 M); no banco, 3,1 → 4,4 ms
 ## Conteúdo transferido para as notas
 
 Código SQL/CQL dos esquemas, ciclo de vida LWT, otimização N+1, perfis da massa, partições medidas,
-ambientes e cache, tabelas completas por operação e volume: notas dos slides 3–13 (`ROTEIRO.md`) e versão
+ambientes e cache, tabelas completas por operação e volume: notas dos slides 2–13 (`ROTEIRO.md`) e versão
 técnica (`referencia-57/`).
